@@ -4534,10 +4534,47 @@ window.BIMFONTS = [
   }
   A.loadSheet = loadSheet;
 
-  /* Accounts live in the Users tab of the same sheet; the local list is the fallback. */
+  /* The sheet's row list is the account list; the local device store is only the fallback. */
+  function applyUsers(fromSheet) {
+    if (!fromSheet || !fromSheet.length) {
+      S.usersSource = 'missing';
+      if (S.view === 'settings' && A.views.settings) A.views.settings();
+      return false;
+    }
+    var byName = {};
+    fromSheet.forEach(function (user) { byName[user.u.toLowerCase()] = user; });
+    S.users.forEach(function (local) {
+      var key = String(local.u).toLowerCase();
+      if (!byName[key]) { fromSheet.push(local); return; }
+      if (local.role === 'admin' && local.h && local.h !== byName[key].h) byName[key].h = local.h;
+    });
+    S.users = fromSheet;
+    S.usersSource = 'sheet';
+    if (S.view === 'settings' && A.views.settings) A.views.settings();
+    return true;
+  }
+
+  /* The deployment answers with the raw rows, which keeps the active column that the
+     published CSV view drops; the CSV is the fallback when the deployment is unreachable. */
   function loadUsers() {
     if (serverMode()) return loadUsersFromServer();
     if (apiMode()) return loadUsersFromApi();
+    if (S.writeUrl) {
+      return fetch(S.writeUrl + '?api=1&action=users', {})
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          if (applyUsers(Core.mapSheetUsers((data && data.rows) || []))) return true;
+          return loadUsersCsv();
+        })
+        .catch(function () { return loadUsersCsv(); });
+    }
+    return loadUsersCsv();
+  }
+
+  function loadUsersCsv() {
     var url = Core.sheetUsersUrl(S.sheetUrl);
     if (!url) { S.usersSource = 'local'; return Promise.resolve(false); }
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -4549,19 +4586,7 @@ window.BIMFONTS = [
       })
       .then(function (text) {
         clearTimeout(timer);
-        var fromSheet = Core.mapSheetUsers(Core.csvParse(text));
-        if (!fromSheet.length) { S.usersSource = 'missing'; if (S.view === 'settings' && A.views.settings) A.views.settings(); return false; }
-        var byName = {};
-        fromSheet.forEach(function (user) { byName[user.u.toLowerCase()] = user; });
-        S.users.forEach(function (local) {
-          var key = String(local.u).toLowerCase();
-          if (!byName[key]) { fromSheet.push(local); return; }
-          if (local.role === 'admin' && local.h && local.h !== byName[key].h) byName[key].h = local.h;
-        });
-        S.users = fromSheet;
-        S.usersSource = 'sheet';
-        if (S.view === 'settings' && A.views.settings) A.views.settings();
-        return true;
+        return applyUsers(Core.mapSheetUsers(Core.csvParse(text)));
       })
       .catch(function () {
         clearTimeout(timer);
@@ -4592,6 +4617,17 @@ window.BIMFONTS = [
     user.perm = String(permString || '');
     try { A.store.set('bim.users', JSON.stringify(S.users)); } catch (e) { /* memory only */ }
     return postUsers({ action: 'setPermissions', username: username, permissions: user.perm });
+  };
+
+  A.setUserActive = function (username, active) {
+    var user = null;
+    for (var i = 0; i < S.users.length; i++) if (S.users[i].u === username) user = S.users[i];
+    if (user) user.on = !!active;
+    return postUsers({ action: 'setActive', username: username, active: active ? 'TRUE' : 'FALSE' });
+  };
+
+  A.deleteUserRow = function (username) {
+    return postUsers({ action: 'deleteUser', username: username });
   };
 
   A.addUserRow = function (user) {
@@ -5284,6 +5320,7 @@ window.BIMFONTS = [
         if (toggle.on && S.user && S.user.u === toggle.u) return say(t('settings.err.selfOff'), 'bad');
         toggle.on = !toggle.on;
         saveUsers();
+        if (A.setUserActive) A.setUserActive(toggle.u, toggle.on);
         return say(t(toggle.on ? 'settings.msg.on' : 'settings.msg.off', { user: toggle.u }), 'ok');
       }
 
@@ -5297,6 +5334,7 @@ window.BIMFONTS = [
         S.users = S.users.filter(function (u) { return u.u !== victim.u; });
         confirming = null;
         saveUsers();
+        if (A.deleteUserRow) A.deleteUserRow(victim.u);
         return say(t('settings.msg.deleted', { user: victim.u }), 'ok');
       }
 
