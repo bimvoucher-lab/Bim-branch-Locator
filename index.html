@@ -1062,6 +1062,12 @@ window.BIMFONTS = [
       'search.clear': 'مسح البحث',
       'filter.region': 'المنطقة',
       'filter.area': 'النطاق',
+      'filter.dr': 'مدير المنطقة',
+      'filter.sm': 'مدير المبيعات',
+      'filter.gm': 'المدير العام',
+      'filter.allDr': 'كل مديري المناطق',
+      'filter.allSm': 'كل مديري المبيعات',
+      'filter.allGm': 'كل المديرين العامين',
       'filter.sort': 'الترتيب',
       'filter.allRegions': 'كل المناطق',
       'filter.allAreas': 'كل النطاقات',
@@ -1358,6 +1364,12 @@ window.BIMFONTS = [
       'search.clear': 'Clear search',
       'filter.region': 'Region',
       'filter.area': 'Area',
+      'filter.dr': 'Area manager',
+      'filter.sm': 'Sales manager',
+      'filter.gm': 'General manager',
+      'filter.allDr': 'All area managers',
+      'filter.allSm': 'All sales managers',
+      'filter.allGm': 'All general managers',
       'filter.sort': 'Sort',
       'filter.allRegions': 'All regions',
       'filter.allAreas': 'All areas',
@@ -1654,6 +1666,12 @@ window.BIMFONTS = [
       'search.clear': 'Aramayı temizle',
       'filter.region': 'Bölge',
       'filter.area': 'Semt',
+      'filter.dr': 'Bölge müdürü',
+      'filter.sm': 'Satış müdürü',
+      'filter.gm': 'Genel müdür',
+      'filter.allDr': 'Tüm bölge müdürleri',
+      'filter.allSm': 'Tüm satış müdürleri',
+      'filter.allGm': 'Tüm genel müdürler',
       'filter.sort': 'Sırala',
       'filter.allRegions': 'Tüm bölgeler',
       'filter.allAreas': 'Tüm semtler',
@@ -2297,7 +2315,7 @@ window.BIMFONTS = [
 
   var A = window.BIMApp = {
     state: {
-      lang: 'ar', view: 'login', user: null, users: seedUsers(), query: '', region: 'ALL', area: 'ALL',
+      lang: 'ar', view: 'login', user: null, users: seedUsers(), query: '', region: 'ALL', area: 'ALL', dr: 'ALL', sm: 'ALL', gm: 'ALL',
       sort: 'code', shown: PAGE_SIZE, rows: [], selected: null, loading: false, sheetUrl: '',
       source: { kind: 'builtin', count: 0, at: '' }, error: '', notice: '',
       hubs: Core.DEFAULT_HUBS.map(function (hub) { return { id: hub.id, code: hub.code, name: hub.name, lat: hub.lat, lng: hub.lng, region: hub.region, city: Boolean(hub.city), source: hub.source || 'default', map: hub.map || '' }; }),
@@ -2648,11 +2666,26 @@ window.BIMFONTS = [
       ' ' + row._sExt;
   }
 
+  function managerOptions(key, current) {
+    var seen = {}, list = [];
+    S.rows.forEach(function (r) {
+      var v = String(r[key] || '').trim();
+      if (v && !seen[v]) { seen[v] = 1; list.push(v); }
+    });
+    list.sort();
+    return list.map(function (v) {
+      return '<option value="' + esc(v) + '"' + (current === v ? ' selected' : '') + '>' + esc(v) + '</option>';
+    }).join('');
+  }
+
   function filtered() {
     if (!can('branches')) return [];
     var rows = S.rows.filter(function (r) { return !A.isOff(r.code); });
     if (S.region !== 'ALL') rows = rows.filter(function (r) { return r.region === S.region; });
     if (S.area !== 'ALL') rows = rows.filter(function (r) { return r.area === S.area; });
+    if (S.dr !== 'ALL') rows = rows.filter(function (r) { return String(r.dr || '') === S.dr; });
+    if (S.sm !== 'ALL') rows = rows.filter(function (r) { return String(r.sm || '') === S.sm; });
+    if (S.gm !== 'ALL') rows = rows.filter(function (r) { return String(r.gm || '') === S.gm; });
     var tokens = Core.norm(S.query).split(' ').filter(Boolean);
     if (tokens.length) {
       rows = rows.filter(function (r) {
@@ -3147,6 +3180,9 @@ window.BIMFONTS = [
         '<div class="bim-filters">' +
           '<label class="bim-select"><span>' + esc(t('filter.region')) + '</span><select id="bim-region"><option value="ALL">' + esc(t('filter.allRegions')) + '</option>' + regionOptions + '</select></label>' +
           '<label class="bim-select"><span>' + esc(t('filter.area')) + '</span><select id="bim-area"><option value="ALL">' + esc(t('filter.allAreas')) + '</option>' + areaOptions + '</select></label>' +
+          '<label class="bim-select"><span>' + esc(t('filter.dr')) + '</span><select id="bim-dr"><option value="ALL">' + esc(t('filter.allDr')) + '</option>' + managerOptions('dr', S.dr) + '</select></label>' +
+          '<label class="bim-select"><span>' + esc(t('filter.sm')) + '</span><select id="bim-sm"><option value="ALL">' + esc(t('filter.allSm')) + '</option>' + managerOptions('sm', S.sm) + '</select></label>' +
+          '<label class="bim-select"><span>' + esc(t('filter.gm')) + '</span><select id="bim-gm"><option value="ALL">' + esc(t('filter.allGm')) + '</option>' + managerOptions('gm', S.gm) + '</select></label>' +
           '<label class="bim-select"><span>' + esc(t('filter.sort')) + '</span><select id="bim-sort">' + sortOptions() + '</select></label>' +
           '<button type="button" class="bim-btn bim-btn-ghost" id="bim-clear">' + esc(t('filter.clear')) + '</button>' +
         '</div>' +
@@ -3613,7 +3649,7 @@ window.BIMFONTS = [
       if (act === 'logout') {
         try { A.store.del('bim.session'); } catch (e) { /* memory only */ }
         S.user = null;
-        S.query = ''; S.region = 'ALL'; S.area = 'ALL'; S.sort = 'code';
+        S.query = ''; S.region = 'ALL'; S.area = 'ALL'; S.dr = 'ALL'; S.sm = 'ALL'; S.gm = 'ALL'; S.sort = 'code';
         setView('login');
       }
       if (act === 'reset-admin') {
@@ -3641,6 +3677,9 @@ window.BIMFONTS = [
       var id = event.target.id;
       if (id === 'bim-region') { S.region = event.target.value; S.area = 'ALL'; S.shown = PAGE_SIZE; renderList(); }
       if (id === 'bim-area') { S.area = event.target.value; S.shown = PAGE_SIZE; paintGrid(filtered(), S.shown); }
+      if (id === 'bim-dr') { S.dr = event.target.value; S.shown = PAGE_SIZE; renderList(); }
+      if (id === 'bim-sm') { S.sm = event.target.value; S.shown = PAGE_SIZE; renderList(); }
+      if (id === 'bim-gm') { S.gm = event.target.value; S.shown = PAGE_SIZE; renderList(); }
       if (id === 'bim-sort') { S.sort = event.target.value; S.shown = PAGE_SIZE; paintGrid(filtered(), S.shown); }
     });
 
