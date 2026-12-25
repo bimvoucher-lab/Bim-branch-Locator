@@ -3149,7 +3149,7 @@ window.BIMFONTS = [
   function themeButton() {
     var dark = S.theme === 'dark';
     var label = t(dark ? 'theme.toLight' : 'theme.toDark');
-    return '<button type="button" class="bim-theme" id="bim-theme" data-theme-toggle="1" title="' + esc(label) + '" aria-label="' + esc(label) + '" aria-pressed="' + dark + '">' +
+    return '<button type="button" class="bim-theme" id="bim-theme" data-theme-toggle="1"' + (S.user ? '' : ' hidden') + ' title="' + esc(label) + '" aria-label="' + esc(label) + '" aria-pressed="' + dark + '">' +
       (dark ? THEME_SUN : THEME_MOON) + '</button>';
   }
 
@@ -3448,7 +3448,7 @@ window.BIMFONTS = [
           '<button type="button" class="bim-nav-btn" data-nav="settings" id="bim-nav-settings">' + esc(t('nav.settings')) + '</button>' +
         '</nav>' +
         '<div class="bim-topbar-end">' +
-          (S.user ? themeButton() : '') +
+          themeButton() +
           langSwitcher() +
           '<div class="bim-user" id="bim-user" hidden>' +
             '<span id="bim-user-avatar"></span>' +
@@ -4197,6 +4197,16 @@ window.BIMFONTS = [
       var meta = document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute('content', theme === 'dark' ? '#100e0e' : '#f4f1ec');
     } catch (e) { /* ignore */ }
+    var btn = document.getElementById('bim-theme');
+    if (btn) {
+      var dark = theme === 'dark';
+      var label = t(dark ? 'theme.toLight' : 'theme.toDark');
+      btn.hidden = !S.user;
+      btn.setAttribute('title', label);
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      btn.innerHTML = dark ? THEME_SUN : THEME_MOON;
+    }
   }
   A.syncTheme = syncTheme;
 
@@ -4204,15 +4214,6 @@ window.BIMFONTS = [
     S.theme = theme === 'dark' ? 'dark' : 'light';
     try { A.store.set('bim.theme', S.theme); } catch (e) { /* memory only */ }
     syncTheme();
-    var btn = document.getElementById('bim-theme');
-    if (btn) {
-      var dark = S.theme === 'dark';
-      var label = t(dark ? 'theme.toLight' : 'theme.toDark');
-      btn.setAttribute('title', label);
-      btn.setAttribute('aria-label', label);
-      btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
-      btn.innerHTML = dark ? THEME_SUN : THEME_MOON;
-    }
   }
   A.applyTheme = applyTheme;
 
