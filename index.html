@@ -1148,6 +1148,7 @@ window.BIMFONTS = [
       'settings.users.missing': 'تبويب Users غير موجود في الشيت أو غير مقروء، فالمستخدمون الآن حساب المدير المدمج فقط. أنشئ التبويب بالصف الأول التالي ثم أعد تحميل الصفحة.',
       'settings.msg.addedSheet': 'تم إضافة {user} واتحفظ في تبويب المستخدمين بالشيت — يقدر يدخل من أي جهاز.',
       'login.localUsers': 'المستخدمون محمّلين من هذا الجهاز بس — الشيت مش متاح دلوقتي.',
+      'login.checking': 'بجيب بيانات المستخدمين من الشيت…',
       'settings.users.expected': 'الصف الأول المطلوب: username | passwordHash | displayName | phone | permissions | active | updatedAt',
       'settings.users.local': 'تعذر قراءة تبويب Users من الشيت، فالمستخدمون من هذا الجهاز فقط.',
       'settings.users.sent': 'تم حفظ كلمة المرور وإرسالها إلى الشيت',
@@ -1484,6 +1485,7 @@ window.BIMFONTS = [
       'settings.users.missing': 'The Users tab is missing or could not be read, so only the built-in Admin account is listed. Create the tab with the header row below, then reload the page.',
       'settings.msg.addedSheet': '{user} was added and saved in the sheet Users tab, so they can sign in from any device.',
       'login.localUsers': 'Users are loaded from this device only - the sheet is not reachable right now.',
+      'login.checking': 'Checking the users list in the sheet...',
       'settings.users.expected': 'Required header row: username | passwordHash | displayName | phone | permissions | active | updatedAt',
       'settings.users.local': 'The Users tab could not be read, so users come from this device only.',
       'settings.users.sent': 'Password saved and sent to the sheet',
@@ -1820,6 +1822,7 @@ window.BIMFONTS = [
       'settings.users.missing': 'Users sekmesi yok veya okunamadı, bu yüzden yalnızca yerleşik Admin hesabı listeleniyor. Sekmeyi aşağıdaki başlık satırıyla oluşturun ve sayfayı yenileyin.',
       'settings.msg.addedSheet': '{user} eklendi ve sayfadaki Users sekmesine kaydedildi; her cihazdan giriş yapabilir.',
       'login.localUsers': 'Kullanıcılar yalnızca bu cihazdan yüklendi - sayfaya şu an ulaşılamıyor.',
+      'login.checking': 'Kullanıcı listesi sayfadan alınıyor...',
       'settings.users.expected': 'Gerekli başlık satırı: username | passwordHash | displayName | phone | permissions | active | updatedAt',
       'settings.users.local': 'Users sekmesi okunamadı, kullanıcılar yalnızca bu cihazdan geliyor.',
       'settings.users.sent': 'Şifre kaydedildi ve sayfaya gönderildi',
@@ -2391,7 +2394,7 @@ window.BIMFONTS = [
   function sheetUsersUrl(rawUrl) {
     var csv = sheetCsvUrl(rawUrl);
     if (!csv) return '';
-    return csv.replace('tqx=out:csv', 'tqx=out:csv&sheet=Users');
+    return csv.replace('tqx=out:csv', 'tqx=out:csv&headers=0&sheet=Users');
   }
 
   function mapSheetUsers(matrix) {
@@ -3962,16 +3965,26 @@ window.BIMFONTS = [
   function signIn() {
     var userInput = el('bim-login-user');
     var passInput = el('bim-login-pass');
+    attemptSignIn(String(userInput.value || '').trim().toLowerCase(), String(passInput.value || ''), false);
+  }
+
+  function attemptSignIn(username, password, retried) {
     var error = el('bim-login-error');
-    var username = String(userInput.value || '').trim().toLowerCase();
-    var password = String(passInput.value || '');
     var found = null;
     for (var i = 0; i < S.users.length; i++) if (String(S.users[i].u).toLowerCase() === username) found = S.users[i];
-    if (!found) return showLoginError(t('login.err.user') + (S.writeUrl ? '' : ' ' + t('login.err.device')));
+    if (!found) {
+      /* The sheet may simply not have arrived yet: read the account list once, then look again. */
+      if (!retried && S.usersSource !== 'sheet' && A.loadUsers) {
+        if (error) { error.hidden = false; error.textContent = t('login.checking'); }
+        return A.loadUsers().then(function () { attemptSignIn(username, password, true); }, function () { attemptSignIn(username, password, true); });
+      }
+      return showLoginError(t('login.err.user') + (S.writeUrl ? '' : ' ' + t('login.err.device')));
+    }
     if (!found.on) return showLoginError(t('login.err.off'));
     if (!Core.isHash(found.h)) return showLoginError(t('login.err.nopass'));
     if (Core.passwordHash(password) !== found.h) return showLoginError(t('login.err.pass'));
     if (error) error.hidden = true;
+    var passInput = el('bim-login-pass');
     S.user = found;
     try { A.store.set('bim.session', JSON.stringify({ u: found.u })); } catch (e) { /* memory only */ }
     passInput.value = '';
