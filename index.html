@@ -952,6 +952,12 @@ body {
 .bim-perms { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 4px; }
 .bim-perm { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--bim-ink-2); cursor: pointer; }
 .bim-perm input { width: 16px; height: 16px; accent-color: var(--bim-red); }
+.bim-avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bim-red); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .02em; overflow: hidden; flex: 0 0 auto; }
+.bim-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bim-pk-bar { position: fixed; inset-inline: 12px; bottom: 12px; z-index: 60; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--bim-line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 34px rgba(15,23,42,.18); }
+.bim-pk-bar p { margin: 0; flex: 1 1 200px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -1198,6 +1204,17 @@ window.BIMFONTS = [
       'store.on': 'تشغيل',
       'store.off': 'إيقاف',
       'store.state': 'الفرع الموقوف',
+      'pk.login': 'الدخول بالبصمة أو الوجه',
+      'pk.enrol': 'تفعيل الدخول بالبصمة أو الوجه على هذا الجهاز',
+      'pk.later': 'لاحقاً',
+      'pk.on': 'تم التفعيل. من المرة الجاية تقدر تدخل بالبصمة أو الوجه من الجهاز ده.',
+      'pk.fail': 'التفعيل لم يكتمل.',
+      'pk.noSecure': 'الدخول بالبصمة أو الوجه غير متاح هنا لأن الصفحة مش مفتوحة على https.',
+      'pk.noBrowser': 'الدخول بالبصمة أو الوجه غير متاح على المتصفح ده.',
+      'pk.photo': 'الصورة الشخصية',
+      'pk.pick': 'اختيار صورة',
+      'pk.remove': 'إزالة الصورة',
+      'pk.local': 'الصورة بتتحفظ على الجهاز ده فقط.',
       'add.region': 'المنطقة *',
       'add.opening': 'تاريخ الافتتاح',
       'add.addrAr': 'العنوان بالعربية',
@@ -1483,6 +1500,17 @@ window.BIMFONTS = [
       'store.on': 'Activate',
       'store.off': 'Deactivate',
       'store.state': 'Deactivated',
+      'pk.login': 'Sign in with fingerprint or face',
+      'pk.enrol': 'Enable fingerprint or face sign-in on this device',
+      'pk.later': 'Later',
+      'pk.on': 'Enabled. Next time you can sign in with fingerprint or face on this device.',
+      'pk.fail': 'Enrolment did not complete.',
+      'pk.noSecure': 'Fingerprint and face sign-in are unavailable here because the page is not on https.',
+      'pk.noBrowser': 'Fingerprint and face sign-in are not available in this browser.',
+      'pk.photo': 'Profile photo',
+      'pk.pick': 'Choose a photo',
+      'pk.remove': 'Remove photo',
+      'pk.local': 'The photo is saved on this device only.',
       'add.region': 'Region *',
       'add.opening': 'Opening date',
       'add.addrAr': 'Address in Arabic',
@@ -1768,6 +1796,17 @@ window.BIMFONTS = [
       'store.on': 'Aç',
       'store.off': 'Kapat',
       'store.state': 'Kapatıldı',
+      'pk.login': 'Parmak izi veya yüz ile giriş',
+      'pk.enrol': 'Bu cihazda parmak izi veya yüz ile girişi aç',
+      'pk.later': 'Sonra',
+      'pk.on': 'Açıldı. Bundan sonra bu cihazda parmak izi veya yüz ile girebilirsiniz.',
+      'pk.fail': 'Kayıt tamamlanmadı.',
+      'pk.noSecure': 'Sayfa https üzerinde olmadığı için parmak izi veya yüz ile giriş kullanılamıyor.',
+      'pk.noBrowser': 'Bu tarayıcıda parmak izi veya yüz ile giriş yok.',
+      'pk.photo': 'Profil fotoğrafı',
+      'pk.pick': 'Fotoğraf seç',
+      'pk.remove': 'Fotoğrafı kaldır',
+      'pk.local': 'Fotoğraf yalnızca bu cihazda saklanır.',
       'add.region': 'Bölge *',
       'add.opening': 'Açılış tarihi',
       'add.addrAr': 'Arapça adres',
@@ -2428,6 +2467,62 @@ window.BIMFONTS = [
     try { A.store.set('bim.off', JSON.stringify(list)); } catch (e) { /* memory only */ }
   };
 
+  /* Profile photo, or the initials rule: first two letters of the first name
+     plus the first letter of the last name. */
+  A.initials = function (user) {
+    var name = String((user && (user.n || user.u)) || '').trim();
+    if (!name) return '?';
+    var parts = name.split(/\s+/).filter(Boolean);
+    var first = parts[0] || '';
+    var last = parts.length > 1 ? parts[parts.length - 1] : '';
+    var out = first.slice(0, 2) + (last ? last.slice(0, 1) : '');
+    return out.toUpperCase();
+  };
+  A.avatarHtml = function (user) {
+    if (user && user.photo) return '<span class="bim-avatar"><img src="' + esc(user.photo) + '" alt=""></span>';
+    return '<span class="bim-avatar">' + esc(A.initials(user)) + '</span>';
+  };
+
+  /* Passkeys: WebAuthn, per device and per origin. Password always stays. */
+  function b64url(bytes) { var out = ''; for (var i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]); return btoa(out).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64url(text) { var s2 = String(text).replace(/-/g, '+').replace(/_/g, '/'); while (s2.length % 4) s2 += '='; var raw = atob(s2), out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+  A.pk = {
+    supported: function () { return !!(window.PublicKeyCredential && window.isSecureContext && navigator.credentials && navigator.credentials.create); },
+    why: function () { return window.isSecureContext ? 'pk.noBrowser' : 'pk.noSecure'; },
+    list: function () { try { return JSON.parse(A.store.get('bim.passkeys') || '{}') || {}; } catch (e) { return {}; } },
+    save: function (id, username) { var map = A.pk.list(); map[id] = username; try { A.store.set('bim.passkeys', JSON.stringify(map)); } catch (e) { /* memory only */ } },
+    forUser: function (username) { var map = A.pk.list(), out = []; for (var k in map) if (map[k] === username) out.push(k); return out; },
+    enrol: function (user) {
+      if (!A.pk.supported() || !user) return Promise.resolve(false);
+      var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+      var uid = new Uint8Array(16); crypto.getRandomValues(uid);
+      return navigator.credentials.create({ publicKey: {
+        challenge: challenge,
+        rp: { id: location.hostname, name: 'BIM Branch Locator' },
+        user: { id: uid, name: user.u, displayName: user.n || user.u },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000, attestation: 'none'
+      } }).then(function (cred) {
+        A.pk.save(b64url(new Uint8Array(cred.rawId)), user.u);
+        return true;
+      }).catch(function () { return false; });
+    },
+    login: function () {
+      var map = A.pk.list(), ids = Object.keys(map);
+      if (!A.pk.supported() || !ids.length) return Promise.resolve(null);
+      var challenge = new Uint8Array(32); crypto.getRandomValues(challenge);
+      return navigator.credentials.get({ publicKey: {
+        challenge: challenge,
+        allowCredentials: ids.map(function (id) { return { type: 'public-key', id: unb64url(id) }; }),
+        userVerification: 'required', timeout: 60000
+      } }).then(function (cred) {
+        var id = b64url(new Uint8Array(cred.rawId));
+        return map[id] || null;
+      }).catch(function () { return null; });
+    }
+  };
+
   /* Contact Picker API: Android Chrome only. Elsewhere the button is not drawn. */
   function pickSupported() {
     return !!(navigator.contacts && typeof navigator.contacts.select === 'function');
@@ -2739,6 +2834,8 @@ window.BIMFONTS = [
             '<input id="bim-login-pass" type="password" autocomplete="current-password" dir="ltr"></label>' +
           '<p class="bim-login-error" id="bim-login-error" role="alert" hidden></p>' +
           '<button type="button" class="bim-btn bim-btn-primary bim-btn-block" id="bim-login-go">' + esc(t('login.go')) + '</button>' +
+          '<button type="button" class="bim-btn bim-btn-ghost bim-btn-block" id="bim-pk-go" hidden>' + esc(t('pk.login')) + '</button>' +
+          '<p class="bim-hint" id="bim-pk-note" hidden></p>' +
           '<p class="bim-note">' + esc(t('login.note')) + '</p>' +
           '<button type="button" class="bim-forgot" data-act="forgot">' + esc(t('login.forgot')) + '</button>' +
           '<p class="bim-login-copy">Copyright © BIM IT Egypt Team</p>' +
@@ -2780,6 +2877,7 @@ window.BIMFONTS = [
         '<div class="bim-topbar-end">' +
           langSwitcher() +
           '<div class="bim-user" id="bim-user" hidden>' +
+            '<span id="bim-user-avatar"></span>' +
             '<span class="bim-user-name" id="bim-user-name"></span>' +
             '<button type="button" class="bim-ghost" data-act="logout">' + esc(t('nav.logout')) + '</button>' +
           '</div>' +
@@ -3158,6 +3256,8 @@ window.BIMFONTS = [
     if (user) user.hidden = !signedIn;
     var nameNode = el('bim-user-name');
     if (nameNode && S.user) nameNode.textContent = S.user.n || S.user.u;
+    var avatarNode = el('bim-user-avatar');
+    if (avatarNode) avatarNode.innerHTML = S.user ? A.avatarHtml(S.user) : '';
     var settingsBtn = el('bim-nav-settings');
     if (settingsBtn) settingsBtn.hidden = !(S.user && S.user.role === 'admin');
     Array.prototype.forEach.call(document.querySelectorAll('.bim-nav-btn'), function (btn) {
@@ -3367,6 +3467,16 @@ window.BIMFONTS = [
     } catch (e) { /* nothing else to try */ }
   }
 
+  function syncPasskeyUI() {
+    var btn = el('bim-pk-go'), note = el('bim-pk-note');
+    if (!btn || !note) return;
+    var supported = A.pk.supported();
+    var has = supported && Object.keys(A.pk.list()).length > 0;
+    btn.hidden = !has;
+    if (!supported) { note.textContent = t(A.pk.why()); note.hidden = false; }
+    else note.hidden = true;
+  }
+
   function signIn() {
     var userInput = el('bim-login-user');
     var passInput = el('bim-login-pass');
@@ -3384,6 +3494,32 @@ window.BIMFONTS = [
     passInput.value = '';
     setView('list');
     if (serverMode() || apiMode()) loadSheet(S.sheetUrl, { quiet: true });
+    offerPasskey(found);
+  }
+
+  /* Offer once per device, only when the platform can actually do it. */
+  function offerPasskey(user) {
+    if (!A.pk.supported() || !user) return;
+    if (A.pk.forUser(user.u).length) return;
+    if (document.getElementById('bim-pk-bar')) return;
+    var bar = document.createElement('div');
+    bar.className = 'bim-pk-bar';
+    bar.id = 'bim-pk-bar';
+    bar.innerHTML = '<p>' + esc(t('pk.enrol')) + '</p>' +
+      '<button type="button" class="bim-btn bim-btn-primary" data-pk-enrol="1">' + esc(t('pk.enrol')) + '</button>' +
+      '<button type="button" class="bim-btn bim-btn-ghost" data-pk-later="1">' + esc(t('pk.later')) + '</button>';
+    document.body.appendChild(bar);
+    bar.addEventListener('click', function (e) {
+      var target = e.target;
+      if (target.getAttribute('data-pk-later') !== null) { bar.remove(); return; }
+      if (target.getAttribute('data-pk-enrol') === null) return;
+      A.pk.enrol(user).then(function (ok) {
+        bar.remove();
+        if (!ok) return;
+        var note = document.getElementById('bim-pk-note');
+        if (note) { note.textContent = t('pk.on'); note.hidden = false; }
+      });
+    });
   }
 
   /* The signed-in account is remembered on this device, so a reload keeps it. */
@@ -3518,6 +3654,18 @@ window.BIMFONTS = [
     document.addEventListener('click', function (event) {
       var id = event.target.id;
       if (id === 'bim-login-go') signIn();
+      if (id === 'bim-pk-go') {
+        A.pk.login().then(function (username) {
+          if (!username) return showLoginError(t('pk.fail'));
+          var target = null;
+          for (var i = 0; i < S.users.length; i++) if (String(S.users[i].u).toLowerCase() === String(username).toLowerCase()) target = S.users[i];
+          if (!target || !target.on) return showLoginError(t('login.err.user'));
+          S.user = target;
+          try { A.store.set('bim.session', JSON.stringify({ u: target.u })); } catch (e) { /* memory only */ }
+          setView('list');
+          if (serverMode() || apiMode()) loadSheet(S.sheetUrl, { quiet: true });
+        });
+      }
       if (id === 'bim-setup-go') setAdminPassword();
       if (id === 'bim-search-clear') {
         S.query = '';
@@ -3607,6 +3755,7 @@ window.BIMFONTS = [
 
     if (serverMode() || apiMode() || S.sheetUrl) loadSheet(S.sheetUrl, { quiet: true });
     else renderList();
+    try { syncPasskeyUI(); } catch (e) { /* older browsers */ }
     loadUsers().then(restoreSession);
   }
 
@@ -4070,6 +4219,9 @@ window.BIMFONTS = [
         '</div>' +
         '<div class="bim-perms" id="bim-edit-perms">' + permChecks(user.perm) + '</div>' +
         '<div class="bim-user-side">' +
+          '<label class="bim-mini" title="' + esc(t('pk.photo')) + '">' + esc(t('pk.pick')) +
+            '<input type="file" id="bim-edit-photo" accept="image/*" data-photo-for="' + esc(user.u) + '" hidden></label>' +
+          (user.photo ? '<button type="button" class="bim-mini" data-photo-clear="' + esc(user.u) + '">' + esc(t('pk.remove')) + '</button>' : '') +
           '<select class="bim-input bim-input-sm" id="bim-edit-role" aria-label="' + esc(t('settings.role')) + '">' +
             '<option value="user"' + (user.role === 'user' ? ' selected' : '') + '>' + esc(t('settings.userRole')) + '</option>' +
             '<option value="admin"' + (user.role === 'admin' ? ' selected' : '') + '>' + esc(t('settings.admin')) + '</option>' +
@@ -4082,7 +4234,7 @@ window.BIMFONTS = [
     var self = S.user && S.user.u === user.u;
     return '<div class="bim-user-card">' +
       '<div class="bim-user-row' + (user.on ? '' : ' is-off') + '">' +
-        '<div class="bim-user-main">' +
+        '<div class="bim-user-main">' + A.avatarHtml(user) +
           '<b dir="ltr">' + esc(user.u) + '</b>' +
           '<span class="bim-user-name">' + esc(user.n || '') + '</span>' +
           (self ? '<span class="bim-tag">' + esc(t('settings.you')) + '</span>' : '') +
@@ -4324,6 +4476,29 @@ window.BIMFONTS = [
       '</div>';
   }
 
+  document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input || input.id !== 'bim-edit-photo' || !input.files || !input.files[0]) return;
+    var username = input.getAttribute('data-photo-for');
+    var who = findUser(username);
+    if (!who) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var size = 128, canvas = document.createElement('canvas');
+        canvas.width = size; canvas.height = size;
+        var side = Math.min(img.width, img.height);
+        canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        who.photo = canvas.toDataURL('image/jpeg', 0.82);
+        saveUsers();
+        render();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(input.files[0]);
+  });
+
   function render() {
     var host = document.getElementById('bim-view-settings');
     if (!host) return;
@@ -4433,6 +4608,13 @@ window.BIMFONTS = [
         var code = attr('data-store-toggle');
         A.setBranchOn(code, A.isOff(code));
         A.renderList ? A.renderList() : null;
+        return render();
+      }
+
+      if (attr('data-photo-clear')) {
+        if (!needAdmin()) return;
+        var who = findUser(attr('data-photo-clear'));
+        if (who) { delete who.photo; saveUsers(); }
         return render();
       }
 
