@@ -994,6 +994,9 @@ body {
 .bim-search-mic.is-live { color: #fff; background: var(--bim-red); animation: bimPulse 1.1s ease-in-out infinite; }
 @keyframes bimPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(235,24,39,.45); } 50% { box-shadow: 0 0 0 8px rgba(235,24,39,0); } }
 .bim-mic-note { margin: 0 0 8px; font-size: 12px; color: var(--bim-ink-3); }
+/* store control: search results are tappable rows */
+.bim-store-hit { width: 100%; text-align: start; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+.bim-store-hit:hover { background: #fcfbfa; }
 /* ---- phone login sizing: final say, keep this block last -------------- */
 .bim-footer { display: none; }   /* login screen: the copyright inside the card is enough */
 @media (max-width: 640px) {
@@ -1291,6 +1294,9 @@ window.BIMFONTS = [
       'store.on': 'تشغيل',
       'store.off': 'إيقاف',
       'store.state': 'الفرع الموقوف',
+      'store.active': 'الفرع شغال',
+      'store.change': 'تغيير الفرع',
+      'store.hint': 'اكتب كود الفرع أو اسمه، وهتظهر لك نتائج مختصرة تختار منها.',
       'pk.login': 'الدخول بالبصمة أو الوجه',
       'pk.enrol': 'تفعيل الدخول بالبصمة أو الوجه على هذا الجهاز',
       'pk.later': 'لاحقاً',
@@ -1612,6 +1618,9 @@ window.BIMFONTS = [
       'store.on': 'Activate',
       'store.off': 'Deactivate',
       'store.state': 'Deactivated',
+      'store.active': 'Active',
+      'store.change': 'Change branch',
+      'store.hint': 'Type a branch code or name to get a short list to choose from.',
       'pk.login': 'Sign in with fingerprint or face',
       'pk.enrol': 'Enable fingerprint or face sign-in on this device',
       'pk.later': 'Later',
@@ -1933,6 +1942,9 @@ window.BIMFONTS = [
       'store.on': 'Aç',
       'store.off': 'Kapat',
       'store.state': 'Kapatıldı',
+      'store.active': 'Açık',
+      'store.change': 'Şube değiştir',
+      'store.hint': 'Kısa bir liste için şube kodu veya adı yazın.',
       'pk.login': 'Parmak izi veya yüz ile giriş',
       'pk.enrol': 'Bu cihazda parmak izi veya yüz ile girişi aç',
       'pk.later': 'Sonra',
@@ -4552,7 +4564,6 @@ window.BIMFONTS = [
           '<button type="button" class="bim-mini bim-mini-danger' + (confirming === user.u ? ' is-armed' : '') + '" data-user-del="' + esc(user.u) + '">' + esc(confirming === user.u ? t('settings.delConfirm') : t('settings.del')) + '</button>' +
         '</div>' +
       '</div>' +
-      permBlock(user) +
     '</div>';
   }
 
@@ -4743,25 +4754,47 @@ window.BIMFONTS = [
   }
 
   var storeQuery = '';
+  var storePick = '';
   function storePanel() {
     if (!A.can('admin')) return '';
-    var q = String(storeQuery || '').toLowerCase();
-    var list = S.rows.filter(function (r) {
-      return !q || (String(r.code) + ' ' + String(r.name || '') + ' ' + String(r.nameAr || '')).toLowerCase().indexOf(q) !== -1;
-    }).slice(0, 60);
-    var rows = list.map(function (r) {
-      var off = A.isOff(r.code);
-      return '<div class="bim-user-row' + (off ? ' is-off' : '') + '">' +
-        '<div class="bim-user-main"><b dir="ltr">' + esc(r.code) + '</b><span class="bim-user-name">' + esc(r.name || r.nameAr || '') + '</span></div>' +
-        '<div class="bim-user-side"><span class="bim-state' + (off ? '' : ' is-on') + '">' + esc(off ? t('store.state') : '') + '</span>' +
-        '<button type="button" class="bim-mini' + (off ? ' bim-mini-strong' : '') + '" data-store-toggle="' + esc(r.code) + '">' + esc(off ? t('store.on') : t('store.off')) + '</button></div>' +
+    var q = String(storeQuery || '').trim().toLowerCase();
+    var picked = null;
+    if (storePick) {
+      picked = S.rows.filter(function (r) { return String(r.code) === String(storePick); })[0] || null;
+    }
+    var body;
+    if (picked) {
+      var off = A.isOff(picked.code);
+      body = '<div class="bim-user-card">' +
+        '<div class="bim-user-row' + (off ? ' is-off' : '') + '">' +
+          '<div class="bim-user-main"><b dir="ltr">' + esc(picked.code) + '</b><span class="bim-user-name">' + esc(picked.name || picked.nameAr || '') + '</span></div>' +
+          '<div class="bim-user-side">' +
+            '<span class="bim-state' + (off ? '' : ' is-on') + '">' + esc(off ? t('store.state') : t('store.active')) + '</span>' +
+            '<button type="button" class="bim-mini bim-mini-strong" data-store-toggle="' + esc(picked.code) + '">' + esc(off ? t('store.on') : t('store.off')) + '</button>' +
+            '<button type="button" class="bim-mini" data-store-pick="">' + esc(t('store.change')) + '</button>' +
+          '</div>' +
+        '</div>' +
       '</div>';
-    }).join('');
+    } else {
+      var list = q ? S.rows.filter(function (r) {
+        return (String(r.code) + ' ' + String(r.name || '') + ' ' + String(r.nameAr || '')).toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 6) : [];
+      var rows = list.map(function (r) {
+        var isOff = A.isOff(r.code);
+        return '<button type="button" class="bim-user-row bim-store-hit" data-store-pick="' + esc(r.code) + '">' +
+          '<span class="bim-user-main"><b dir="ltr">' + esc(r.code) + '</b><span class="bim-user-name">' + esc(r.name || r.nameAr || '') + '</span></span>' +
+          '<span class="bim-user-side"><span class="bim-state' + (isOff ? '' : ' is-on') + '">' + esc(isOff ? t('store.state') : t('store.active')) + '</span></span>' +
+        '</button>';
+      }).join('');
+      body = '<div class="bim-sheet-form"><input class="bim-input" id="bim-store-q" type="text" placeholder="' + esc(t('store.search')) + '" value="' + esc(storeQuery) + '"></div>' +
+        (q
+          ? (rows ? '<div class="bim-users">' + rows + '</div>' : '<p class="bim-hint">' + esc(t('store.none')) + '</p>')
+          : '<p class="bim-hint">' + esc(t('store.hint')) + '</p>');
+    }
     return '<div class="bim-panel">' +
       '<h2 class="bim-h3">' + esc(t('store.title')) + '</h2>' +
       '<p class="bim-sub">' + esc(t('store.sub')) + '</p>' +
-      '<div class="bim-sheet-form"><input class="bim-input" id="bim-store-q" type="text" placeholder="' + esc(t('store.search')) + '" value="' + esc(storeQuery) + '"></div>' +
-      '<div class="bim-users">' + (rows || '<p class="bim-hint">' + esc(t('store.none')) + '</p>') + '</div>' +
+      body +
     '</div>';
   }
 
@@ -4937,6 +4970,13 @@ window.BIMFONTS = [
         saveUsers();
         A.addUserRow(fresh);
         return say(t('settings.msg.added', { user: username }), 'ok');
+      }
+
+      if (attr('data-store-pick') !== null) {
+        if (!needAdmin()) return;
+        storePick = attr('data-store-pick') || '';
+        storeQuery = '';
+        return render();
       }
 
       if (attr('data-store-toggle')) {
