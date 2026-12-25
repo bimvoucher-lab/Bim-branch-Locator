@@ -577,9 +577,17 @@ body {
 @keyframes bimPuff { 0% { opacity: .7; transform: translate(0, 0) scale(.45); } 100% { opacity: 0; transform: translate(-26px, -16px) scale(1.7); } }
 .bim-win { animation: bimWarmth 4.4s ease-in-out infinite; }
 @keyframes bimWarmth { 0%, 100% { opacity: .82; } 50% { opacity: 1; } }
+.bim-float { transform-box: fill-box; transform-origin: center; animation: bimFloat 13s ease-in-out infinite; }
+@keyframes bimFloat {
+  0%   { opacity: 0; transform: translateY(10px) scale(.88); }
+  18%  { opacity: .95; transform: translateY(0) scale(1); }
+  70%  { opacity: .95; transform: translateY(-6px) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(.92); }
+}
 @media (prefers-reduced-motion: reduce) {
   .bim-sun, .bim-rays, .bim-halo, .bim-cloud-a, .bim-cloud-b, .bim-cloud-c,
-  .bim-truck, .bim-wheel, .bim-puff-a, .bim-puff-b, .bim-win, .bim-login-card { animation: none !important; }
+  .bim-truck, .bim-wheel, .bim-puff-a, .bim-puff-b, .bim-win, .bim-login-card,
+  .bim-float { animation: none !important; }
 }
 /* the logo, made 3D and glossy in CSS */
 .bim-logo3d {
@@ -639,15 +647,20 @@ body {
 }
 @media (max-width: 640px) {
   .bim-login { min-height: 0; }
-  .bim-stage { min-height: 0; padding: 20px 12px 26px; }
-  .bim-login-card { padding: 20px 16px 16px; border-radius: 20px; }
-  .bim-logo3d { width: 96px; height: 60px; margin-bottom: 12px; }
-  .bim-logo3d img { height: 34px; }
-  .bim-login-title { font-size: 19px; }
-  .bim-login-sub { margin-bottom: 14px; font-size: 12px; }
-  .bim-field { margin-bottom: 11px; }
-  .bim-note { margin-top: 13px; font-size: 10.5px; line-height: 1.7; }
-  .bim-login-copy { margin-top: 12px; padding-top: 10px; }
+  .bim-login { min-height: 100svh; }
+  .bim-stage { min-height: 0; padding: 10px 10px 12px; }
+  .bim-login-card { padding: 14px 14px 10px; border-radius: 18px; }
+  .bim-logo3d { width: 72px; height: 44px; margin-bottom: 8px; }
+  .bim-logo3d img { height: 24px; }
+  .bim-login-title { font-size: 17px; margin-bottom: 2px; }
+  .bim-login-sub { margin-bottom: 10px; font-size: 11.5px; }
+  .bim-field { margin-bottom: 8px; }
+  .bim-field > span { font-size: 11.5px; }
+  .bim-field input { padding: 9px 11px; }
+  .bim-btn { padding: 10px 14px; }
+  .bim-note { margin-top: 9px; font-size: 10px; line-height: 1.55; }
+  .bim-forgot { margin-top: 6px; font-size: 12px; }
+  .bim-login-copy { margin-top: 8px; padding-top: 7px; font-size: 10px; line-height: 1.5; }
 }
 
 }
@@ -2908,6 +2921,32 @@ window.BIMFONTS = [
         '<g><rect x="122" y="364" width="14" height="66" rx="3" fill="#a1887f"/><circle cx="129" cy="332" r="42" fill="#8ba85a"/><circle cx="106" cy="346" r="28" fill="#a3bd74"/><circle cx="152" cy="344" r="30" fill="#76914a"/></g>' +
         '<g><rect x="208" y="382" width="10" height="48" rx="2" fill="#a1887f"/><circle cx="213" cy="356" r="30" fill="#a3bd74"/><circle cx="198" cy="366" r="20" fill="#8ba85a"/></g>' +
         
+
+        /* flags and groceries drifting in the sky, over the same scene */
+        '<g class="bim-float" style="animation-delay:-1s" transform="translate(96,150)">' +
+          '<rect width="62" height="42" rx="4" fill="#ce1126"/><rect y="14" width="62" height="14" fill="#ffffff"/><rect y="28" width="62" height="14" fill="#0f172a"/>' +
+          '<path d="M31 15 l4 7 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1 z" fill="#c8a13a" opacity=".95"/>' +
+        '</g>' +
+        '<g class="bim-float" style="animation-delay:-5.5s" transform="translate(806,132)">' +
+          '<rect width="62" height="42" rx="4" fill="#e30a17"/>' +
+          '<circle cx="26" cy="21" r="11" fill="#ffffff"/><circle cx="30" cy="21" r="9" fill="#e30a17"/>' +
+          '<path d="M44 21 l3 7 7 .6 -5.5 4.6 1.8 7 -6.3 -3.6 -6.3 3.6 1.8 -7 -5.5 -4.6 7 -.6 z" fill="#ffffff"/>' +
+        '</g>' +
+        '<g class="bim-float" style="animation-delay:-9s" transform="translate(742,236)">' +
+          '<rect width="62" height="42" rx="4" fill="#c1272d"/>' +
+          '<path d="M31 10 l3.4 10.5 11 -0.2 -8.9 6.6 3.5 10.4 -9 -6.5 -9 6.5 3.5 -10.4 -8.9 -6.6 11 0.2 z" fill="none" stroke="#006233" stroke-width="2.6"/>' +
+        '</g>' +
+        '<g class="bim-float" style="animation-delay:-3s" transform="translate(196,258)">' +
+          '<rect x="6" y="6" width="16" height="30" rx="3" fill="#f6f2e8" stroke="#b3aa9c" stroke-width="1.6"/>' +
+          '<rect x="9" y="1" width="10" height="7" rx="2" fill="#eb1827"/><rect x="9" y="16" width="10" height="9" rx="1" fill="#eb1827" opacity=".8"/>' +
+        '</g>' +
+        '<g class="bim-float" style="animation-delay:-7.5s" transform="translate(690,268)">' +
+          '<rect x="2" y="6" width="26" height="22" rx="3" fill="#e8c98f" stroke="#b3aa9c" stroke-width="1.6"/>' +
+          '<rect x="2" y="14" width="26" height="5" fill="#eb1827" opacity=".75"/><circle cx="15" cy="30" r="6" fill="#8ba85a"/>' +
+        '</g>' +
+        '<g class="bim-float" style="animation-delay:-11s" transform="translate(300,120)">' +
+          '<circle cx="10" cy="10" r="9" fill="#eb1827"/><path d="M10 2 q3 -5 7 -4 q-1 5 -7 4 z" fill="#76914a"/>' +
+        '</g>' +
 
         /* the BIM supermarket branch */
         '<g transform="translate(238,0)">' +
