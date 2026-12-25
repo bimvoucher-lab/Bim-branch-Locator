@@ -1169,6 +1169,8 @@ window.BIMFONTS = [
       'sort.oldest': 'الأقدم افتتاحاً',
       'sort.hub': 'الأقرب للمخزن',
       'sort.near': 'الأقرب إليّ',
+      'sort.h9301': 'الأقرب لمخزن 9301 (العاشر من رمضان)',
+      'sort.h9302': 'الأقرب لمخزن 9302 (6 أكتوبر)',
       'results.one': '{count} فرعاً',
       'results.of': '{count} من {total} فرعاً',
       'results.none': 'لا توجد نتائج',
@@ -1186,6 +1188,8 @@ window.BIMFONTS = [
       'card.hubSheet': 'للمخزن {km} كم · من الشيت',
       'card.hubLine': 'للمخزن {km} كم · خط مستقيم',
       'card.me': 'منك {km} كم',
+      'card.h9301': 'لمخزن 9301 {km} كم',
+      'card.h9302': 'لمخزن 9302 {km} كم',
       'empty.title': 'لا يوجد فرع مطابق',
       'empty.sub': 'جرّب كلمة أخرى، أو امسح الفلاتر.',
       'empty.clear': 'مسح الفلاتر',
@@ -1213,6 +1217,8 @@ window.BIMFONTS = [
       'detail.hubDistSheet': 'المسافة إلى المخزن (من الشيت)',
       'detail.hubDistLine': 'المسافة إلى المخزن (خط مستقيم محسوب)',
       'detail.meDist': 'المسافة منك (خط مستقيم)',
+      'detail.dist9301': 'المسافة إلى مخزن 9301 (خط مستقيم)',
+      'detail.dist9302': 'المسافة إلى مخزن 9302 (خط مستقيم)',
       'detail.managers': 'المديرون',
       'detail.dr': 'مدير المنطقة',
       'detail.sm': 'مدير القطاع',
@@ -1493,6 +1499,8 @@ window.BIMFONTS = [
       'sort.oldest': 'Oldest opening',
       'sort.hub': 'Nearest to hub',
       'sort.near': 'Nearest to me',
+      'sort.h9301': 'Nearest to hub 9301 (10th of Ramadan)',
+      'sort.h9302': 'Nearest to hub 9302 (6th of October)',
       'results.one': '{count} branches',
       'results.of': '{count} of {total} branches',
       'results.none': 'No results',
@@ -1510,6 +1518,8 @@ window.BIMFONTS = [
       'card.hubSheet': '{km} km to hub · from the sheet',
       'card.hubLine': '{km} km to hub · straight line',
       'card.me': '{km} km from you',
+      'card.h9301': '{km} km to hub 9301',
+      'card.h9302': '{km} km to hub 9302',
       'empty.title': 'No branch matches',
       'empty.sub': 'Try another word, or clear the filters.',
       'empty.clear': 'Clear filters',
@@ -1537,6 +1547,8 @@ window.BIMFONTS = [
       'detail.hubDistSheet': 'Distance to hub (from the sheet)',
       'detail.hubDistLine': 'Distance to hub (computed straight line)',
       'detail.meDist': 'Distance from you (straight line)',
+      'detail.dist9301': 'Distance to hub 9301 (straight line)',
+      'detail.dist9302': 'Distance to hub 9302 (straight line)',
       'detail.managers': 'Managers',
       'detail.dr': 'Region manager',
       'detail.sm': 'Sector manager',
@@ -1817,6 +1829,8 @@ window.BIMFONTS = [
       'sort.oldest': 'En eski açılış',
       'sort.hub': 'Depoya en yakın',
       'sort.near': 'Bana en yakın',
+      'sort.h9301': 'Depo 9301 e en yakın (10 Ramazan)',
+      'sort.h9302': 'Depo 9302 e en yakın (6 Ekim)',
       'results.one': '{count} şube',
       'results.of': '{total} şubeden {count} tanesi',
       'results.none': 'Sonuç yok',
@@ -1834,6 +1848,8 @@ window.BIMFONTS = [
       'card.hubSheet': 'Depoya {km} km · sayfadan',
       'card.hubLine': 'Depoya {km} km · kuş uçuşu',
       'card.me': 'Sizden {km} km',
+      'card.h9301': 'Depo 9301 e {km} km',
+      'card.h9302': 'Depo 9302 e {km} km',
       'empty.title': 'Eşleşen şube yok',
       'empty.sub': 'Başka bir kelime deneyin veya filtreleri temizleyin.',
       'empty.clear': 'Filtreleri temizle',
@@ -1861,6 +1877,8 @@ window.BIMFONTS = [
       'detail.hubDistSheet': 'Depoya uzaklık (sayfadan)',
       'detail.hubDistLine': 'Depoya uzaklık (kuş uçuşu hesaplandı)',
       'detail.meDist': 'Sizden uzaklık (kuş uçuşu)',
+      'detail.dist9301': 'Depo 9301 uzaklığı (kuş uçuşu)',
+      'detail.dist9302': 'Depo 9302 uzaklığı (kuş uçuşu)',
       'detail.managers': 'Yöneticiler',
       'detail.dr': 'Bölge müdürü',
       'detail.sm': 'Sektör müdürü',
@@ -2830,6 +2848,31 @@ window.BIMFONTS = [
   }
   A.meDistance = meDistance;
 
+  /* The distance sort can point at a named hub instead of the branch's own one.
+     A branch that belongs to that hub keeps the sheet's own distance for it. */
+  function hubByCode(code) {
+    for (var i = 0; i < S.hubs.length; i++) if (String(S.hubs[i].code) === String(code)) return S.hubs[i];
+    return null;
+  }
+  function hubCodeDistance(row, code) {
+    var hub = hubByCode(code);
+    if (!hub) return null;
+    var own = hubFor(row);
+    if (own && String(own.code) === String(code)) {
+      var fromSheet = sheetDistance(row);
+      if (fromSheet !== null) return fromSheet;
+    }
+    return Core.haversine(row.lat, row.lng, hub.lat, hub.lng);
+  }
+  /* Which distance the list is sorted and labelled by. */
+  function distBasis() {
+    if (S.sort === 'near' && S.me.state === 'ready') return { kind: 'me' };
+    if (S.sort === 'h9301') return { kind: 'hub', code: '9301' };
+    if (S.sort === 'h9302') return { kind: 'hub', code: '9302' };
+    return { kind: 'auto' };
+  }
+  A.distBasis = distBasis;
+
   function prepare(values) {
     var row = {};
     Core.FIELDS.forEach(function (key, i) { row[key] = values[i] || ''; });
@@ -2903,6 +2946,8 @@ window.BIMFONTS = [
     else if (S.sort === 'oldest') out.sort(function (a, b) { return String(a.opening).localeCompare(String(b.opening)); });
     else if (S.sort === 'hub') out.sort(function (a, b) { return rank(hubDistance(a)) - rank(hubDistance(b)); });
     else if (S.sort === 'near') out.sort(function (a, b) { return rank(meDistance(a)) - rank(meDistance(b)); });
+    else if (S.sort === 'h9301') out.sort(function (a, b) { return rank(hubCodeDistance(a, '9301')) - rank(hubCodeDistance(b, '9301')); });
+    else if (S.sort === 'h9302') out.sort(function (a, b) { return rank(hubCodeDistance(a, '9302')) - rank(hubCodeDistance(b, '9302')); });
     else out.sort(function (a, b) { return String(a.code).localeCompare(String(b.code), 'en', { numeric: true }); });
     return out;
   }
@@ -3320,11 +3365,21 @@ window.BIMFONTS = [
   function metaLine(row) {
     if (!can('distances')) return '';
     var bits = [];
-    var hub = hubFor(row);
-    var toHub = hubDistance(row);
-    if (hub && toHub !== null) bits.push(esc(t(hubDistanceIsSheet(row) ? 'card.hubSheet' : 'card.hubLine', { km: Core.fmtKm(toHub) })));
-    var fromMe = meDistance(row);
-    if (fromMe !== null) bits.push(esc(t('card.me', { km: Core.fmtKm(fromMe) })));
+    var basis = distBasis();
+    if (basis.kind === 'hub') {
+      var picked = hubCodeDistance(row, basis.code);
+      if (picked !== null) bits.push(esc(t(basis.code === '9301' ? 'card.h9301' : 'card.h9302', { km: Core.fmtKm(picked) })));
+    } else if (basis.kind === 'me') {
+      var mine = meDistance(row);
+      if (mine !== null) bits.push(esc(t('card.me', { km: Core.fmtKm(mine) })));
+    }
+    if (!bits.length) {
+      var hub = hubFor(row);
+      var toHub = hubDistance(row);
+      if (hub && toHub !== null) bits.push(esc(t(hubDistanceIsSheet(row) ? 'card.hubSheet' : 'card.hubLine', { km: Core.fmtKm(toHub) })));
+      var fromMe = meDistance(row);
+      if (fromMe !== null) bits.push(esc(t('card.me', { km: Core.fmtKm(fromMe) })));
+    }
     if (!bits.length) return '';
     return '<p class="bim-card-meta bim-card-dist">' + bits.join('<span class="bim-sep">·</span>') + '</p>';
   }
@@ -3375,8 +3430,12 @@ window.BIMFONTS = [
 
   function sortOptions() {
     var options = [['code', 'sort.code'], ['name', 'sort.name'], ['newest', 'sort.newest'], ['oldest', 'sort.oldest']];
-    if (can('distances')) options.push(['hub', 'sort.hub']);
-    if (can('distances') && S.me.state === 'ready') options.push(['near', 'sort.near']);
+    if (can('distances')) {
+      options.push(['hub', 'sort.hub']);
+      options.push(['near', 'sort.near']);
+      options.push(['h9301', 'sort.h9301']);
+      options.push(['h9302', 'sort.h9302']);
+    }
     return options.map(function (pair) {
       return '<option value="' + pair[0] + '"' + (S.sort === pair[0] ? ' selected' : '') + '>' + esc(t(pair[1])) + '</option>';
     }).join('');
@@ -3473,6 +3532,10 @@ window.BIMFONTS = [
     var hub = can('distances') ? hubFor(row) : null;
     var toHub = can('distances') ? hubDistance(row) : null;
     var fromMe = can('distances') ? meDistance(row) : null;
+    var basis = can('distances') ? distBasis() : { kind: 'auto' };
+    var picked = basis.kind === 'hub' ? hubCodeDistance(row, basis.code) : null;
+    var pickedLabel = basis.kind === 'hub' ? t(basis.code === '9301' ? 'detail.dist9301' : 'detail.dist9302') : '';
+    var pickedSameHub = basis.kind === 'hub' && hub && String(hub.code) === String(basis.code);
 
     host.innerHTML = '' +
       '<div class="bim-panel bim-detail">' +
@@ -3509,7 +3572,8 @@ window.BIMFONTS = [
           field(t('detail.gross'), row.gross ? '<span dir="ltr">' + esc(row.gross) + ' m²</span>' : '') +
           field(t('detail.net'), row.net ? '<span dir="ltr">' + esc(row.net) + ' m²</span>' : '') +
           field(t('detail.hub'), hub ? esc(hub.name) : '') +
-          field(t(hubDistanceIsSheet(row) ? 'detail.hubDistSheet' : 'detail.hubDistLine'), toHub === null ? '' : '<span dir="ltr">' + Core.fmtKm(toHub) + ' km</span>') +
+          field(pickedLabel, picked === null ? '' : '<span dir="ltr">' + Core.fmtKm(picked) + ' km</span>') +
+          (pickedSameHub ? '' : field(t(hubDistanceIsSheet(row) ? 'detail.hubDistSheet' : 'detail.hubDistLine'), toHub === null ? '' : '<span dir="ltr">' + Core.fmtKm(toHub) + ' km</span>')) +
           field(t('detail.meDist'), fromMe !== null
             ? '<span dir="ltr">' + Core.fmtKm(fromMe) + ' km</span>'
             : (can('distances') ? '<button type="button" class="bim-btn bim-btn-secondary bim-mini" data-geo="' + row._i + '">' + esc(t('geo.use')) + '</button>' : '')) +
@@ -3972,7 +4036,11 @@ window.BIMFONTS = [
         };
         begin();
       }
-      if (id === 'bim-sort') { S.sort = event.target.value; S.shown = PAGE_SIZE; paintGrid(filtered(), S.shown); }
+      if (id === 'bim-sort') {
+        S.sort = event.target.value; S.shown = PAGE_SIZE;
+        if (S.sort === 'near' && S.me.state !== 'ready') { useMyLocation(); return; }
+        paintGrid(filtered(), S.shown);
+      }
     });
 
     document.addEventListener('keydown', function (event) {
