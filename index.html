@@ -997,6 +997,13 @@ body {
 /* store control: search results are tappable rows */
 .bim-store-hit { width: 100%; text-align: start; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
 .bim-store-hit:hover { background: #fcfbfa; }
+/* ---- desktop login: the scene fills the screen edge to edge ------------ */
+@media (min-width: 641px) {
+  .bim-main:has(.bim-login) { max-width: none; padding: 0; }
+  .bim-login { width: 100vw; min-height: calc(100vh - 61px); min-height: calc(100svh - 61px); }
+  .bim-scene svg { width: 100%; height: 100%; left: 0; right: 0; }
+  .bim-stage { min-height: 0; }
+}
 /* ---- phone login sizing: final say, keep this block last -------------- */
 .bim-footer { display: none; }   /* login screen: the copyright inside the card is enough */
 @media (max-width: 640px) {
@@ -2929,7 +2936,7 @@ window.BIMFONTS = [
   /* The animated morning market scene behind the login card. Inline SVG, no external assets. */
   function sceneSvg() {
     return '<div class="bim-scene" aria-hidden="true">' +
-      '<svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax meet" xmlns="http://www.w3.org/2000/svg">' +
+      '<svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">' +
         '<defs>' +
           '<linearGradient id="bimSunG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#fde68a"/></linearGradient>' +
           '<linearGradient id="bimWinG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7" stop-opacity=".98"/><stop offset="1" stop-color="#fbd38d" stop-opacity=".72"/></linearGradient>' +
@@ -2985,16 +2992,16 @@ window.BIMFONTS = [
         
 
         /* flags and groceries drifting in the sky, over the same scene */
-        '<g class="bim-float" style="animation-delay:-1s" transform="translate(96,46)">' +
+        '<g class="bim-float" style="animation-delay:-1s" transform="translate(72,168)">' +
           '<rect width="62" height="42" rx="4" fill="#ce1126"/><rect y="14" width="62" height="14" fill="#ffffff"/><rect y="28" width="62" height="14" fill="#0f172a"/>' +
           '<path d="M31 15 l4 7 8 1 -6 6 2 8 -8 -4 -8 4 2 -8 -6 -6 8 -1 z" fill="#c8a13a" opacity=".95"/>' +
         '</g>' +
-        '<g class="bim-float" style="animation-delay:-5.5s" transform="translate(806,58)">' +
+        '<g class="bim-float" style="animation-delay:-5.5s" transform="translate(798,168)">' +
           '<rect width="62" height="42" rx="4" fill="#e30a17"/>' +
           '<circle cx="26" cy="21" r="11" fill="#ffffff"/><circle cx="30" cy="21" r="9" fill="#e30a17"/>' +
           '<path d="M44 21 l3 7 7 .6 -5.5 4.6 1.8 7 -6.3 -3.6 -6.3 3.6 1.8 -7 -5.5 -4.6 7 -.6 z" fill="#ffffff"/>' +
         '</g>' +
-        '<g class="bim-float" style="animation-delay:-9s" transform="translate(700,150)">' +
+        '<g class="bim-float" style="animation-delay:-9s" transform="translate(650,150)">' +
           '<rect width="62" height="42" rx="4" fill="#c1272d"/>' +
           '<path d="M31 10 l3.4 10.5 11 -0.2 -8.9 6.6 3.5 10.4 -9 -6.5 -9 6.5 3.5 -10.4 -8.9 -6.6 11 0.2 z" fill="none" stroke="#006233" stroke-width="2.6"/>' +
         '</g>' +
@@ -3006,7 +3013,7 @@ window.BIMFONTS = [
           '<rect x="2" y="6" width="26" height="22" rx="3" fill="#e8c98f" stroke="#b3aa9c" stroke-width="1.6"/>' +
           '<rect x="2" y="14" width="26" height="5" fill="#eb1827" opacity=".75"/><circle cx="15" cy="30" r="6" fill="#8ba85a"/>' +
         '</g>' +
-        '<g class="bim-float" style="animation-delay:-11s" transform="translate(300,88)">' +
+        '<g class="bim-float" style="animation-delay:-11s" transform="translate(330,190)">' +
           '<circle cx="10" cy="10" r="9" fill="#eb1827"/><path d="M10 2 q3 -5 7 -4 q-1 5 -7 4 z" fill="#76914a"/>' +
         '</g>' +
 
