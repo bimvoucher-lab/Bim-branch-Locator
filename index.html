@@ -767,6 +767,7 @@ body {
 .bim-user-side { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bim-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #f2eeea; color: var(--bim-ink-2); }
 .bim-tag-admin { background: var(--bim-red-soft); color: var(--bim-red-dark); }
+.bim-tag-warn { background: #fee2e2; color: #b91c1c; }
 .bim-tag-warn { background: #fbf3e3; color: #7a5a1e; }
 .bim-hubs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 14px 0 16px; }
 .bim-hub-card { border: 1px solid var(--bim-line); border-radius: 14px; padding: 14px; background: #fdfcfb; }
@@ -1124,6 +1125,10 @@ window.BIMFONTS = [
       'login.go': 'دخول',
       'login.note': 'الدخول هنا تنظيم للوصول داخل الفريق، وليس حماية أمنية. البيانات نفسها متاحة لمن يملك رابط الصفحة.',
       'login.err.user': 'اسم المستخدم غير موجود',
+      'login.err.device': 'الحسابات اللي بتتضاف من الإعدادات بتتحفظ على نفس الجهاز اللي اتضافت عليه.',
+      'login.err.nopass': 'الحساب ده لسه ملهوش باسورد. اطلب من الأدمن يحطله باسورد من الإعدادات ← المستخدمين.',
+      'settings.noPass': 'بدون باسورد',
+      'settings.err.needPass': 'الحساب ده ملهوش باسورد — اكتب باسورد جديد قبل الحفظ.',
       'login.err.off': 'هذا الحساب موقوف. راجع مدير النظام.',
       'login.err.pass': 'كلمة المرور غير صحيحة',
       'login.setupTitle': 'ضبط حساب المدير',
@@ -1454,6 +1459,10 @@ window.BIMFONTS = [
       'login.go': 'Sign in',
       'login.note': 'Signing in organises access inside the team; it is not security. Anyone with the page link can read the branch data.',
       'login.err.user': 'No such username',
+      'login.err.device': 'Accounts added in Settings are saved on the device that added them.',
+      'login.err.nopass': 'This account has no password yet. Ask the admin to set one in Settings → Users.',
+      'settings.noPass': 'no password',
+      'settings.err.needPass': 'This account has no password yet - type a new password before saving.',
       'login.err.off': 'This account is suspended. Ask the administrator.',
       'login.err.pass': 'Wrong password',
       'login.setupTitle': 'Set up the admin account',
@@ -1784,6 +1793,10 @@ window.BIMFONTS = [
       'login.go': 'Giriş',
       'login.note': 'Giriş yalnızca ekip içindeki erişimi düzenler, güvenlik sağlamaz. Sayfanın bağlantısına sahip olan herkes şube verilerini okuyabilir.',
       'login.err.user': 'Böyle bir kullanıcı adı yok',
+      'login.err.device': 'Ayarlar bölümünde eklenen hesaplar eklendikleri cihazda saklanır.',
+      'login.err.nopass': 'Bu hesabın henüz şifresi yok. Yöneticiden Ayarlar → Kullanıcılar bölümünde şifre belirlemesini isteyin.',
+      'settings.noPass': 'şifresiz',
+      'settings.err.needPass': 'Bu hesabın şifresi yok - kaydetmeden önce yeni bir şifre yazın.',
       'login.err.off': 'Bu hesap kapatılmış. Yöneticiye başvurun.',
       'login.err.pass': 'Şifre yanlış',
       'login.setupTitle': 'Yönetici hesabını kurun',
@@ -2165,6 +2178,7 @@ window.BIMFONTS = [
   var PASSWORD_SALT = 'bim-branch-locator-v1:';
 
   function passwordHash(password) { return sha256(PASSWORD_SALT + String(password == null ? '' : password)); }
+  function isHash(value) { return /^[a-f0-9]{64}$/i.test(String(value == null ? '' : value)); }
 
   var AR_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
 
@@ -2417,6 +2431,7 @@ window.BIMFONTS = [
     FIELDS: FIELDS,
     sha256: sha256,
     passwordHash: passwordHash,
+    isHash: isHash,
     PASSWORD_SALT: PASSWORD_SALT,
     norm: norm,
     csvParse: csvParse,
@@ -3931,8 +3946,9 @@ window.BIMFONTS = [
     var password = String(passInput.value || '');
     var found = null;
     for (var i = 0; i < S.users.length; i++) if (String(S.users[i].u).toLowerCase() === username) found = S.users[i];
-    if (!found) return showLoginError(t('login.err.user'));
+    if (!found) return showLoginError(t('login.err.user') + (S.writeUrl ? '' : ' ' + t('login.err.device')));
     if (!found.on) return showLoginError(t('login.err.off'));
+    if (!Core.isHash(found.h)) return showLoginError(t('login.err.nopass'));
     if (Core.passwordHash(password) !== found.h) return showLoginError(t('login.err.pass'));
     if (error) error.hidden = true;
     S.user = found;
@@ -4745,6 +4761,7 @@ window.BIMFONTS = [
           (self ? '<span class="bim-tag">' + esc(t('settings.you')) + '</span>' : '') +
         '</div>' +
         '<div class="bim-user-side">' +
+          (Core.isHash(user.h) ? '' : '<span class="bim-tag bim-tag-warn">' + esc(t('settings.noPass')) + '</span>') +
           '<span class="bim-tag' + (user.role === 'admin' ? ' bim-tag-admin' : '') + '">' + esc(roleLabel(user.role)) + '</span>' +
           '<span class="bim-state' + (user.on ? ' is-on' : '') + '">' + esc(user.on ? t('settings.accessOn') : t('settings.accessOff')) + '</span>' +
           '<button type="button" class="bim-mini" data-user-edit="' + esc(user.u) + '">' + esc(t('settings.edit')) + '</button>' +
@@ -5201,6 +5218,7 @@ window.BIMFONTS = [
         var newRole = (document.getElementById('bim-edit-role') || {}).value === 'admin' ? 'admin' : 'user';
         if (target.role === 'admin' && newRole !== 'admin' && adminCount() <= 1) return say(t('settings.err.lastAdmin'), 'bad');
         if (newPass && newPass.length < 6) return say(t('settings.err.pass'), 'bad');
+        if (!newPass && !Core.isHash(target.h)) return say(t('settings.err.needPass'), 'bad');
         target.n = newName || target.u;
         target.role = newRole;
         if (newPass) target.h = Core.passwordHash(newPass);
