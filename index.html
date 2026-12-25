@@ -4755,6 +4755,13 @@ window.BIMFONTS = [
 
   var storeQuery = '';
   var storePick = '';
+  window.__bimStoreRender = function () {
+    storeQuery = window.__bimStoreQ || '';
+    storePick = '';
+    render();
+    var box = document.getElementById('bim-store-q');
+    if (box) { box.value = storeQuery; box.focus(); }
+  };
   function storePanel() {
     if (!A.can('admin')) return '';
     var q = String(storeQuery || '').trim().toLowerCase();
@@ -4786,7 +4793,7 @@ window.BIMFONTS = [
           '<span class="bim-user-side"><span class="bim-state' + (isOff ? '' : ' is-on') + '">' + esc(isOff ? t('store.state') : t('store.active')) + '</span></span>' +
         '</button>';
       }).join('');
-      body = '<div class="bim-sheet-form"><input class="bim-input" id="bim-store-q" type="text" placeholder="' + esc(t('store.search')) + '" value="' + esc(storeQuery) + '"></div>' +
+      body = '<div class="bim-sheet-form"><input class="bim-input" id="bim-store-q" type="text" placeholder="' + esc(t('store.search')) + '" value="' + esc(storeQuery) + '" oninput="window.__bimStoreQ=this.value;window.__bimStoreRender&&window.__bimStoreRender()"></div>' +
         (q
           ? (rows ? '<div class="bim-users">' + rows + '</div>' : '<p class="bim-hint">' + esc(t('store.none')) + '</p>')
           : '<p class="bim-hint">' + esc(t('store.hint')) + '</p>');
