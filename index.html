@@ -3970,6 +3970,12 @@ window.BIMFONTS = [
 
   function attemptSignIn(username, password, retried) {
     var error = el('bim-login-error');
+    /* Read the account list from the sheet before deciding, so switching an account
+       off takes effect on every device straight away, not after a cache refresh. */
+    if (!retried && A.loadUsers && (serverMode() || apiMode() || S.writeUrl)) {
+      if (error) { error.hidden = false; error.textContent = t('login.checking'); }
+      return A.loadUsers().then(function () { attemptSignIn(username, password, true); }, function () { attemptSignIn(username, password, true); });
+    }
     var found = null;
     for (var i = 0; i < S.users.length; i++) if (String(S.users[i].u).toLowerCase() === username) found = S.users[i];
     if (!found) {
@@ -4465,13 +4471,8 @@ window.BIMFONTS = [
       if (S.view === 'settings' && A.views.settings) A.views.settings();
       return false;
     }
-    var byName = {};
-    fromSheet.forEach(function (user) { byName[user.u.toLowerCase()] = user; });
-    S.users.forEach(function (local) {
-      var key = String(local.u).toLowerCase();
-      if (!byName[key]) { fromSheet.push(local); return; }
-      if (local.role === 'admin' && local.h && local.h !== byName[key].h) byName[key].h = local.h;
-    });
+    /* The sheet is the whole account list while it answers: leftovers on a device
+       (test accounts, renamed users) must never reappear in the admin panel. */
     S.users = fromSheet;
     S.usersSource = 'sheet';
     if (S.view === 'settings' && A.views.settings) A.views.settings();
@@ -4541,13 +4542,8 @@ window.BIMFONTS = [
       if (S.view === 'settings' && A.views.settings) A.views.settings();
       return false;
     }
-    var byName = {};
-    fromSheet.forEach(function (user) { byName[user.u.toLowerCase()] = user; });
-    S.users.forEach(function (local) {
-      var key = String(local.u).toLowerCase();
-      if (!byName[key]) { fromSheet.push(local); return; }
-      if (local.role === 'admin' && local.h && local.h !== byName[key].h) byName[key].h = local.h;
-    });
+    /* The sheet is the whole account list while it answers: leftovers on a device
+       (test accounts, renamed users) must never reappear in the admin panel. */
     S.users = fromSheet;
     S.usersSource = 'sheet';
     if (S.view === 'settings' && A.views.settings) A.views.settings();
