@@ -594,15 +594,20 @@ body {
 @keyframes bimDriftA { from { transform: translateX(-260px); } to { transform: translateX(1260px); } }
 @keyframes bimDriftB { from { transform: translateX(-300px); } to { transform: translateX(1300px); } }
 @keyframes bimDriftC { from { transform: translateX(-220px); } to { transform: translateX(1220px); } }
-.bim-truck { animation: bimTruck 26s cubic-bezier(.4, 0, .3, 1) infinite; }
+.bim-truck { animation: bimTruck 10s linear infinite; }
+/* one pass per scene phase: the truck is off the road whenever the light changes */
 @keyframes bimTruck {
   0%   { transform: translateX(-430px); opacity: 0; }
-  6%   { opacity: 1; }
-  70%  { transform: translateX(690px); opacity: 1; }
-  78%  { transform: translateX(1000px); opacity: 0; }
-  100% { transform: translateX(1000px); opacity: 0; }
+  1%   { opacity: 1; }
+  39%  { transform: translateX(1000px); opacity: 1; }
+  40%  { opacity: 0; }
+  51%  { transform: translateX(-430px); opacity: 0; }
+  52%  { opacity: 1; }
+  89%  { transform: translateX(1000px); opacity: 1; }
+  90%  { opacity: 0; }
+  100% { transform: translateX(-430px); opacity: 0; }
 }
-.bim-wheel { transform-box: fill-box; transform-origin: center; animation: bimSpin 1.1s linear infinite; }
+.bim-wheel { transform-box: fill-box; transform-origin: center; animation: bimSpin .29s linear infinite; }
 .bim-puff-a { transform-box: fill-box; transform-origin: center; animation: bimPuff 1.6s ease-out infinite; }
 .bim-puff-b { transform-box: fill-box; transform-origin: center; animation: bimPuff 1.6s ease-out .8s infinite; }
 @keyframes bimPuff { 0% { opacity: .7; transform: translate(0, 0) scale(.45); } 100% { opacity: 0; transform: translate(-26px, -16px) scale(1.7); } }
