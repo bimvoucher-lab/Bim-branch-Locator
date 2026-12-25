@@ -649,36 +649,34 @@ body {
   .bim-login { min-height: 0; }
   .bim-login { min-height: 100svh; }
   .bim-scene svg { width: auto; height: 100%; left: 50%; right: auto; transform: translateX(-50%); }
-  .bim-stage { min-height: 0; padding: 10px 10px 12px; }
-  .bim-login-card { padding: 16px 16px 12px; border-radius: 18px; }
-  .bim-logo3d { width: 74px; height: 46px; margin-bottom: 9px; }
-  .bim-logo3d img { height: 26px; }
-  .bim-login-title { font-size: 18px; margin-bottom: 2px; }
-  .bim-login-sub { margin-bottom: 11px; font-size: 12px; }
-  .bim-field { margin-bottom: 10px; }
-  .bim-field > span { font-size: 12.5px; }
-  .bim-field input { padding: 13px 13px; font-size: 15.5px; }
-  .bim-btn { padding: 13px 16px; font-size: 15px; }
-  .bim-note { margin-top: 10px; font-size: 10.5px; line-height: 1.6; }
-  .bim-forgot { margin-top: 6px; font-size: 12px; }
-  .bim-login-copy { margin-top: 8px; padding-top: 7px; font-size: 10px; line-height: 1.5; }
-}
-/* short phones: keep the whole card on screen without scrolling */
-@media (max-width: 640px) and (max-height: 730px) {
-  .bim-stage { padding: 6px 8px 8px; }
-  .bim-login-card { padding: 11px 12px 8px; }
-  .bim-logo3d { width: 60px; height: 37px; margin-bottom: 6px; }
-  .bim-logo3d img { height: 20px; }
-  .bim-login-title { font-size: 15.5px; }
+  .bim-stage { min-height: 0; align-items: center; padding: 12px 10px 92px; }
+  .bim-login-card { max-width: 312px; padding: 13px 14px 10px; border-radius: 18px; }
+  .bim-logo3d { width: 52px; height: 33px; margin-bottom: 6px; }
+  .bim-logo3d img { height: 19px; }
+  .bim-login-title { font-size: 15.5px; margin-bottom: 1px; }
   .bim-login-sub { margin-bottom: 8px; font-size: 10.5px; }
-  .bim-field { margin-bottom: 6px; }
+  .bim-field { margin-bottom: 7px; gap: 4px; }
   .bim-field > span { font-size: 11px; }
-  .bim-field input { padding: 9px 10px; font-size: 14px; }
-  .bim-btn { padding: 10px 12px; font-size: 14px; }
-  .bim-note { margin-top: 6px; font-size: 9px; line-height: 1.45; }
+  .bim-field input { height: 46px; padding: 0 12px; font-size: 15px; }
+  .bim-btn { padding: 12px 14px; font-size: 15px; }
+  .bim-note { margin-top: 8px; font-size: 9.5px; line-height: 1.5; }
+  .bim-forgot { margin-top: 5px; font-size: 11.5px; }
+  .bim-login-copy { margin-top: 7px; padding-top: 6px; font-size: 9.5px; line-height: 1.45; }
+}
+/* short phones: tighten a little more so nothing scrolls and the copyright stays on screen */
+@media (max-width: 640px) and (max-height: 700px) {
+  .bim-stage { padding: 8px 8px 64px; }
+  .bim-login-card { padding: 11px 12px 8px; }
+  .bim-logo3d { width: 46px; height: 29px; margin-bottom: 4px; }
+  .bim-logo3d img { height: 17px; }
+  .bim-login-title { font-size: 14px; }
+  .bim-login-sub { margin-bottom: 6px; font-size: 10px; }
+  .bim-field { margin-bottom: 5px; }
+  .bim-field input { height: 44px; font-size: 14.5px; }
+  .bim-btn { padding: 11px 12px; font-size: 14.5px; }
+  .bim-note { margin-top: 6px; font-size: 9px; }
   .bim-forgot { margin-top: 4px; font-size: 11px; }
-  .bim-login-copy { margin-top: 5px; padding-top: 4px; font-size: 9px; line-height: 1.4; }
-  footer.bim-footer { display: none; }   /* same copyright already sits inside the card */
+  .bim-login-copy { margin-top: 5px; padding-top: 4px; font-size: 9px; }
 }
 
 }
