@@ -1239,6 +1239,12 @@ window.BIMFONTS = [
       'pk.pick': 'اختيار صورة',
       'pk.remove': 'إزالة الصورة',
       'pk.local': 'الصورة بتتحفظ على الجهاز ده فقط.',
+      'offline.title': 'نسخة تعمل بدون إنترنت',
+      'offline.sub': 'بتحفظ نسخة من التطبيق اللي شغال عندك دلوقتي كملف واحد على الجهاز. تفتحه في أي وقت من غير نت، وبياخد معاه لينك الشيت اللي متظبط دلوقتي.',
+      'offline.go': 'حفظ نسخة على الجهاز',
+      'offline.saved': 'اتحفظت. هتلاقيها في مجلد التنزيلات باسم BIM-Branch-Locator.html',
+      'offline.fail': 'الحفظ ماحصلش. جرب تاني.',
+      'offline.where': 'المكان: مجلد التنزيلات (Downloads) على الجهاز ده.',
       'add.region': 'المنطقة *',
       'add.opening': 'تاريخ الافتتاح',
       'add.addrAr': 'العنوان بالعربية',
@@ -1552,6 +1558,12 @@ window.BIMFONTS = [
       'pk.pick': 'Choose a photo',
       'pk.remove': 'Remove photo',
       'pk.local': 'The photo is saved on this device only.',
+      'offline.title': 'Offline copy',
+      'offline.sub': 'Saves the version you are running right now as one file on this device. It opens any time without a connection, and it keeps the sheet link you have set now.',
+      'offline.go': 'Save a copy to this device',
+      'offline.saved': 'Saved. You will find it in your Downloads folder as BIM-Branch-Locator.html',
+      'offline.fail': 'The save did not happen. Try again.',
+      'offline.where': 'Where: the Downloads folder on this device.',
       'add.region': 'Region *',
       'add.opening': 'Opening date',
       'add.addrAr': 'Address in Arabic',
@@ -1865,6 +1877,12 @@ window.BIMFONTS = [
       'pk.pick': 'Fotoğraf seç',
       'pk.remove': 'Fotoğrafı kaldır',
       'pk.local': 'Fotoğraf yalnızca bu cihazda saklanır.',
+      'offline.title': 'Çevrimdışı kopya',
+      'offline.sub': 'Şu anda çalışan sürümü cihaza tek dosya olarak kaydeder. Bağlantı olmadan açılır ve kaydedildiği andaki sayfa bağlantısını taşır.',
+      'offline.go': 'Cihaza kopya kaydet',
+      'offline.saved': 'Kaydedildi. İndirilenler klasöründe BIM-Branch-Locator.html olarak bulacaksınız.',
+      'offline.fail': 'Kaydedilemedi. Yeniden deneyin.',
+      'offline.where': 'Yer: bu cihazdaki İndirilenler klasörü.',
       'add.region': 'Bölge *',
       'add.opening': 'Açılış tarihi',
       'add.addrAr': 'Arapça adres',
@@ -4610,6 +4628,17 @@ window.BIMFONTS = [
     return keys.join(',');
   }
 
+  /* Saves the running build as one self-contained file, with the current
+     sheet source baked in so the copy is never out of date by more than a click. */
+  function offlinePanel() {
+    return '<div class="bim-panel">' +
+      '<h2 class="bim-h3">' + esc(t('offline.title')) + '</h2>' +
+      '<p class="bim-sub">' + esc(t('offline.sub')) + '</p>' +
+      '<button type="button" class="bim-btn bim-btn-primary" id="bim-offline-save">' + esc(t('offline.go')) + '</button>' +
+      '<p class="bim-hint">' + esc(t('offline.where')) + '</p>' +
+    '</div>';
+  }
+
   var storeQuery = '';
   function storePanel() {
     if (!A.can('admin')) return '';
@@ -4700,7 +4729,7 @@ window.BIMFONTS = [
         msg +
       '</div>' +
       (isAdmin ? usersPanel() : '') +
-      (isAdmin ? passwordPanel() + sourcePanel() + hubPanel() + hashPanel() + storePanel() : '') +
+      (isAdmin ? passwordPanel() + sourcePanel() + hubPanel() + hashPanel() + storePanel() + offlinePanel() : '') +
       (canAdd ? addPanel(isAdmin) : '');
   }
 
@@ -4761,6 +4790,26 @@ window.BIMFONTS = [
         return A.savePermissions(presetUser.u, presetKeys.join(',')).then(function (result) {
           say(result === 'sent' ? t('perm.saved') : t('perm.savedLocal'), result === 'sent' ? 'ok' : 'bad');
         });
+      }
+
+      if (el.id === 'bim-offline-save') {
+        var url = location.pathname + '?v=' + Date.now();
+        fetch(url, { cache: 'reload' }).then(function (r) { return r.text(); }).then(function (html) {
+          if (!html || html.length < 1000) throw new Error('empty');
+          var bake = '<script>try{localStorage.setItem("bim.sheetUrl", ' + JSON.stringify(S.sheetUrl || '') + ');' +
+            'localStorage.setItem("bim.lang", ' + JSON.stringify(I.getLang ? I.getLang() : 'ar') + ');}catch(e){}</' + 'script>';
+          html = html.replace('</body>', bake + '</body>');
+          var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          var link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = 'BIM-Branch-Locator.html';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(function () { URL.revokeObjectURL(link.href); }, 5000);
+          say(t('offline.saved'), 'ok');
+        }).catch(function () { say(t('offline.fail'), 'bad'); });
+        return;
       }
 
       if (el.id === 'bim-store-q') {
