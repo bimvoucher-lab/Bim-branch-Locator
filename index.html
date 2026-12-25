@@ -1190,6 +1190,14 @@ window.BIMFONTS = [
       'add.name': 'الاسم *',
       'add.nameAr': 'الاسم بالعربية',
       'add.area': 'النطاق',
+      'add.newValue': 'قيمة جديدة…',
+      'store.title': 'تشغيل وإيقاف الفروع',
+      'store.sub': 'الفرع الموقوف يختفي من القوائم والخريطة والعدادات والتقارير، وبياناته تبقى محفوظة ويمكن تشغيله في أي وقت.',
+      'store.search': 'ابحث بالكود أو الاسم',
+      'store.none': 'لا نتائج',
+      'store.on': 'تشغيل',
+      'store.off': 'إيقاف',
+      'store.state': 'الفرع الموقوف',
       'add.region': 'المنطقة *',
       'add.opening': 'تاريخ الافتتاح',
       'add.addrAr': 'العنوان بالعربية',
@@ -1467,6 +1475,14 @@ window.BIMFONTS = [
       'add.name': 'Name *',
       'add.nameAr': 'Name in Arabic',
       'add.area': 'Area',
+      'add.newValue': 'New value…',
+      'store.title': 'Store control',
+      'store.sub': 'A deactivated branch disappears from the lists, the map, the counts and the reports. Its data is kept and it can be switched back on at any time.',
+      'store.search': 'Search by code or name',
+      'store.none': 'No matches',
+      'store.on': 'Activate',
+      'store.off': 'Deactivate',
+      'store.state': 'Deactivated',
       'add.region': 'Region *',
       'add.opening': 'Opening date',
       'add.addrAr': 'Address in Arabic',
@@ -1744,6 +1760,14 @@ window.BIMFONTS = [
       'add.name': 'Ad *',
       'add.nameAr': 'Arapça ad',
       'add.area': 'Semt',
+      'add.newValue': 'Yeni değer…',
+      'store.title': 'Mağaza kontrolü',
+      'store.sub': 'Kapatılan şube listelerden, haritadan, sayılardan ve raporlardan kalkar; verisi saklanır ve istenildiğinde geri açılır.',
+      'store.search': 'Kod veya ada göre ara',
+      'store.none': 'Sonuç yok',
+      'store.on': 'Aç',
+      'store.off': 'Kapat',
+      'store.state': 'Kapatıldı',
       'add.region': 'Bölge *',
       'add.opening': 'Açılış tarihi',
       'add.addrAr': 'Arapça adres',
@@ -2388,6 +2412,22 @@ window.BIMFONTS = [
   A.placeEn = placeEn;
   A.regionLabel = function (value) { var n = normPlace(value); return uiLang() === 'ar' ? n : (REGION_EN[n] || n); };
 
+  /* Branches switched off in Store control: kept, but out of every list and count. */
+  function offList() {
+    if (!S.off) {
+      try { S.off = JSON.parse(A.store.get('bim.off') || '[]'); } catch (e) { S.off = []; }
+      if (!Array.isArray(S.off)) S.off = [];
+    }
+    return S.off;
+  }
+  A.isOff = function (code) { return offList().indexOf(String(code)) !== -1; };
+  A.setBranchOn = function (code, on) {
+    var list = offList(), key = String(code), i = list.indexOf(key);
+    if (on && i !== -1) list.splice(i, 1);
+    else if (!on && i === -1) list.push(key);
+    try { A.store.set('bim.off', JSON.stringify(list)); } catch (e) { /* memory only */ }
+  };
+
   /* Contact Picker API: Android Chrome only. Elsewhere the button is not drawn. */
   function pickSupported() {
     return !!(navigator.contacts && typeof navigator.contacts.select === 'function');
@@ -2403,6 +2443,20 @@ window.BIMFONTS = [
       return { tel: String(tel), name: String(name) };
     }).catch(function () { return null; });
   };
+
+  /* choosing "new value" in a dropdown turns it back into a text field */
+  document.addEventListener('change', function (e) {
+    var sel = e.target;
+    if (!sel || sel.tagName !== 'SELECT' || !sel.getAttribute('data-add') || sel.value !== '__new') return;
+    var key = sel.getAttribute('data-add');
+    var input = document.createElement('input');
+    input.className = 'bim-input';
+    input.type = 'text';
+    input.setAttribute('data-add', key);
+    input.placeholder = t('add.newValue');
+    sel.parentNode.replaceChild(input, sel);
+    input.focus();
+  });
 
   /* one delegated handler for every pick-from-contacts button */
   document.addEventListener('click', function (e) {
@@ -2501,7 +2555,7 @@ window.BIMFONTS = [
 
   function filtered() {
     if (!can('branches')) return [];
-    var rows = S.rows;
+    var rows = S.rows.filter(function (r) { return !A.isOff(r.code); });
     if (S.region !== 'ALL') rows = rows.filter(function (r) { return r.region === S.region; });
     if (S.area !== 'ALL') rows = rows.filter(function (r) { return r.area === S.area; });
     var tokens = Core.norm(S.query).split(' ').filter(Boolean);
@@ -2975,7 +3029,8 @@ window.BIMFONTS = [
     var areaOptions = areas(S.region).map(function (a) {
       return '<option value="' + esc(a) + '"' + (S.area === a ? ' selected' : '') + '>' + esc(areaLabel(a)) + '</option>';
     }).join('');
-    var counts = { total: S.rows.length, regions: regions().length, areas: areas('ALL').length };
+    var visibleRows = S.rows.filter(function (r) { return !A.isOff(r.code); });
+    var counts = { total: visibleRows.length, regions: regions().length, areas: areas('ALL').length };
 
     host.innerHTML = '' +
       '<div class="bim-panel bim-hero">' +
@@ -3024,7 +3079,7 @@ window.BIMFONTS = [
     var more = el('bim-more');
     if (more) more.hidden = shown >= list.length;
     var count = el('bim-count');
-    if (count) count.textContent = resultLine(list.length, S.rows.length);
+    if (count) count.textContent = resultLine(list.length, S.rows.filter(function (r) { return !A.isOff(r.code); }).length);
   }
 
   /* ---------------------------------------------------------------- detail */
@@ -4138,18 +4193,29 @@ window.BIMFONTS = [
 
   function addPanel(withWrite) {
     var fields = [
-      ['code', 'add.code', 'text'], ['name', 'add.name', 'text'], ['region', 'add.region', 'text'],
-      ['nameAr', 'add.nameAr', 'text'], ['area', 'add.area', 'text'], ['opening', 'add.opening', 'date'],
+      ['code', 'add.code', 'text'], ['name', 'add.name', 'text'], ['region', 'add.region', 'select'],
+      ['nameAr', 'add.nameAr', 'text'], ['area', 'add.area', 'select'], ['opening', 'add.opening', 'date'],
       ['phone', 'add.phone', 'text'], ['lat', 'add.lat', 'text'], ['lng', 'add.lng', 'text'],
       ['addressAr', 'add.addrAr', 'text'], ['addressEn', 'add.addrEn', 'text'], ['map', 'add.map', 'url'],
       ['dr', 'add.dr', 'text'], ['drNo', 'add.drNo', 'text'], ['sm', 'add.sm', 'text'],
       ['smNo', 'add.smNo', 'text'], ['gm', 'add.gm', 'text'], ['gmNo', 'add.gmNo', 'text'],
-      ['gross', 'add.gross', 'text'], ['net', 'add.net', 'text'], ['dist', 'add.dist', 'text']
+      ['gross', 'add.gross', 'text'], ['net', 'add.net', 'text']
     ];
+    function distinct(key) {
+      var seen = {}, out = [];
+      S.rows.forEach(function (r) { var v = String(r[key] || '').trim(); if (v && !seen[v]) { seen[v] = 1; out.push(v); } });
+      return out.sort();
+    }
     var pickable = ['phone', 'drNo', 'smNo', 'gmNo'];
     var canPick = A.pickSupported();
     var inputs = fields.map(function (entry) {
       var dir = ['code', 'phone', 'lat', 'lng', 'map', 'drNo', 'smNo', 'gmNo'].indexOf(entry[0]) !== -1 ? ' dir="ltr"' : '';
+      if (entry[0] === 'region' || entry[0] === 'area') {
+        var options = '<option value="">—</option>' + distinct(entry[0]).map(function (v) {
+          return '<option value="' + esc(v) + '">' + esc(entry[0] === 'area' ? A.areaLabel(v) : A.regionLabel(v)) + '</option>';
+        }).join('') + '<option value="__new">' + esc(t('add.newValue')) + '</option>';
+        return '<label class="bim-field"><span>' + esc(t(entry[1])) + '</span><select class="bim-input" data-add="' + entry[0] + '">' + options + '</select></label>';
+      }
       var input = '<input class="bim-input" data-add="' + entry[0] + '" type="' + entry[2] + '"' + dir + ' spellcheck="false">';
       var withPick = (canPick && pickable.indexOf(entry[0]) !== -1)
         ? '<div class="bim-input-row">' + input + '<button type="button" class="bim-pick" data-pick="' + entry[0] + '" title="' + esc(t('pick.contact')) + '" aria-label="' + esc(t('pick.contact')) + '">&#128100;</button></div>'
@@ -4208,6 +4274,29 @@ window.BIMFONTS = [
     return keys.join(',');
   }
 
+  var storeQuery = '';
+  function storePanel() {
+    if (!A.can('admin')) return '';
+    var q = String(storeQuery || '').toLowerCase();
+    var list = S.rows.filter(function (r) {
+      return !q || (String(r.code) + ' ' + String(r.name || '') + ' ' + String(r.nameAr || '')).toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 60);
+    var rows = list.map(function (r) {
+      var off = A.isOff(r.code);
+      return '<div class="bim-user-row' + (off ? ' is-off' : '') + '">' +
+        '<div class="bim-user-main"><b dir="ltr">' + esc(r.code) + '</b><span class="bim-user-name">' + esc(r.name || r.nameAr || '') + '</span></div>' +
+        '<div class="bim-user-side"><span class="bim-state' + (off ? '' : ' is-on') + '">' + esc(off ? t('store.state') : '') + '</span>' +
+        '<button type="button" class="bim-mini' + (off ? ' bim-mini-strong' : '') + '" data-store-toggle="' + esc(r.code) + '">' + esc(off ? t('store.on') : t('store.off')) + '</button></div>' +
+      '</div>';
+    }).join('');
+    return '<div class="bim-panel">' +
+      '<h2 class="bim-h3">' + esc(t('store.title')) + '</h2>' +
+      '<p class="bim-sub">' + esc(t('store.sub')) + '</p>' +
+      '<div class="bim-sheet-form"><input class="bim-input" id="bim-store-q" type="text" placeholder="' + esc(t('store.search')) + '" value="' + esc(storeQuery) + '"></div>' +
+      '<div class="bim-users">' + (rows || '<p class="bim-hint">' + esc(t('store.none')) + '</p>') + '</div>' +
+    '</div>';
+  }
+
   function usersPanel() {
     var users = S.users.map(userRow).join('');
     return '<div class="bim-panel">' +
@@ -4252,7 +4341,7 @@ window.BIMFONTS = [
         msg +
       '</div>' +
       (isAdmin ? usersPanel() : '') +
-      (isAdmin ? passwordPanel() + sourcePanel() + hubPanel() + hashPanel() : '') +
+      (isAdmin ? passwordPanel() + sourcePanel() + hubPanel() + hashPanel() + storePanel() : '') +
       (canAdd ? addPanel(isAdmin) : '');
   }
 
@@ -4315,6 +4404,13 @@ window.BIMFONTS = [
         });
       }
 
+      if (el.id === 'bim-store-q') {
+        storeQuery = value('bim-store-q');
+        var host = document.getElementById('bim-view-settings');
+        if (host) { var caret = storeQuery; render(); var box = document.getElementById('bim-store-q'); if (box) { box.value = caret; box.focus(); } }
+        return;
+      }
+
       if (el.id === 'bim-new-add') {
         if (!needAdmin()) return;
         var username = value('bim-new-user').trim().toLowerCase();
@@ -4330,6 +4426,14 @@ window.BIMFONTS = [
         saveUsers();
         A.addUserRow(fresh);
         return say(t('settings.msg.added', { user: username }), 'ok');
+      }
+
+      if (attr('data-store-toggle')) {
+        if (!needAdmin()) return;
+        var code = attr('data-store-toggle');
+        A.setBranchOn(code, A.isOff(code));
+        A.renderList ? A.renderList() : null;
+        return render();
       }
 
       if (attr('data-user-edit')) { if (!needAdmin()) return; editing = attr('data-user-edit'); confirming = null; return render(); }
@@ -4437,6 +4541,12 @@ window.BIMFONTS = [
         if (duplicate) return fail(t('add.errExists'));
         if (notice) notice.hidden = true;
         values.opening = Core.isoDate(values.opening);
+        if (!values.dist) {
+          var la = parseFloat(values.lat), ln = parseFloat(values.lng), hub = null;
+          for (var hi = 0; hi < S.hubs.length; hi++) if (S.hubs[hi].region === values.region) { hub = S.hubs[hi]; break; }
+          var hf = Core.haversine || A.haversine;
+          if (hub && isFinite(la) && isFinite(ln) && hf) values.dist = String(Math.round(hf(la, ln, hub.lat, hub.lng) * 10) / 10);
+        }
         var row = Core.FIELDS.map(function (key) { return values[key] || ''; });
         return A.addBranch(row).then(function (result) {
           if (result === 'sent') return say(t('add.savedSent'), 'ok');
