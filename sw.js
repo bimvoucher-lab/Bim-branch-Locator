@@ -19,7 +19,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;          /* API and Google: network only */
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(function (res) {
+    e.respondWith(fetch(req, { cache: 'reload' }).then(function (res) {
       var copy = res.clone();
       caches.open(CACHE).then(function (c) { c.put('./index.html', copy); });
       return res;
