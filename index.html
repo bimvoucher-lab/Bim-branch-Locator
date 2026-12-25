@@ -4282,6 +4282,7 @@ window.BIMFONTS = [
         S.user = null;
         S.query = ''; S.region = 'ALL'; S.area = 'ALL'; S.dr = 'ALL'; S.sm = 'ALL'; S.gm = 'ALL'; S.sort = 'code';
         setView('login');
+        syncTheme();
       }
       if (act === 'reset-admin') {
         try { A.store.del('bim.users'); } catch (e) { /* memory only */ }
