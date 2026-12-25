@@ -958,6 +958,11 @@ body {
 .bim-pk-bar { position: fixed; inset-inline: 12px; bottom: 12px; z-index: 60; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
   background: #fff; border: 1px solid var(--bim-line); border-radius: 14px; padding: 12px 14px; box-shadow: 0 14px 34px rgba(15,23,42,.18); }
 .bim-pk-bar p { margin: 0; flex: 1 1 200px; font-size: 13px; }
+.bim-search-mic { position: absolute; inset-inline-end: 44px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px;
+  border: 0; background: transparent; border-radius: 50%; cursor: pointer; font-size: 17px; line-height: 1; color: var(--bim-ink-3); }
+.bim-search-mic.is-live { color: #fff; background: var(--bim-red); animation: bimPulse 1.1s ease-in-out infinite; }
+@keyframes bimPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(235,24,39,.45); } 50% { box-shadow: 0 0 0 8px rgba(235,24,39,0); } }
+.bim-mic-note { margin: 0 0 8px; font-size: 12px; color: var(--bim-ink-3); }
 </style>
 </head>
 <body>
@@ -1068,6 +1073,12 @@ window.BIMFONTS = [
       'filter.allDr': 'كل مديري المناطق',
       'filter.allSm': 'كل مديري المبيعات',
       'filter.allGm': 'كل المديرين العامين',
+      'mic.start': 'بحث بالصوت',
+      'mic.stop': 'إيقاف الاستماع',
+      'mic.listening': 'بستمع… اتكلم دلوقتي',
+      'mic.denied': 'الميكروفون مرفوض. اسمح للموقع بالميكروفون من إعدادات المتصفح وجرب تاني.',
+      'mic.failed': 'ما قدرتش أسمع. جرب تاني.',
+      'mic.heard': 'سمعت: {q}',
       'filter.sort': 'الترتيب',
       'filter.allRegions': 'كل المناطق',
       'filter.allAreas': 'كل النطاقات',
@@ -1370,6 +1381,12 @@ window.BIMFONTS = [
       'filter.allDr': 'All area managers',
       'filter.allSm': 'All sales managers',
       'filter.allGm': 'All general managers',
+      'mic.start': 'Search by voice',
+      'mic.stop': 'Stop listening',
+      'mic.listening': 'Listening… speak now',
+      'mic.denied': 'Microphone permission was refused. Allow the microphone for this site in the browser settings and try again.',
+      'mic.failed': 'I could not hear that. Try again.',
+      'mic.heard': 'Heard: {q}',
       'filter.sort': 'Sort',
       'filter.allRegions': 'All regions',
       'filter.allAreas': 'All areas',
@@ -1672,6 +1689,12 @@ window.BIMFONTS = [
       'filter.allDr': 'Tüm bölge müdürleri',
       'filter.allSm': 'Tüm satış müdürleri',
       'filter.allGm': 'Tüm genel müdürler',
+      'mic.start': 'Sesle ara',
+      'mic.stop': 'Dinlemeyi durdur',
+      'mic.listening': 'Dinliyorum… konuşun',
+      'mic.denied': 'Mikrofon izni verilmedi. Tarayıcı ayarlarından bu site için mikrofona izin verip yeniden deneyin.',
+      'mic.failed': 'Duyamadım. Yeniden deneyin.',
+      'mic.heard': 'Duyulan: {q}',
       'filter.sort': 'Sırala',
       'filter.allRegions': 'Tüm bölgeler',
       'filter.allAreas': 'Tüm semtler',
@@ -2558,6 +2581,35 @@ window.BIMFONTS = [
     }
   };
 
+  /* Voice search: Web Speech API where it exists, hidden where it does not. */
+  A.speech = (function () {
+    var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var current = null;
+    return {
+      supported: function () { return !!Recognition; },
+      stop: function () { if (current) { try { current.stop(); } catch (e) { /* already stopped */ } current = null; } },
+      start: function (handlers) {
+        if (!Recognition) return false;
+        A.speech.stop();
+        var rec = new Recognition();
+        rec.lang = uiLang() === 'ar' ? 'ar-EG' : 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        rec.continuous = false;
+        rec.onresult = function (event) {
+          var best = '';
+          for (var i = 0; i < event.results.length; i++) if (event.results[i][0]) best += event.results[i][0].transcript + ' ';
+          handlers.result(String(best).trim());
+        };
+        rec.onerror = function (event) { handlers.error(event && event.error ? event.error : 'error'); };
+        rec.onend = function () { current = null; handlers.end(); };
+        current = rec;
+        try { rec.start(); } catch (e) { current = null; return false; }
+        return true;
+      }
+    };
+  })();
+
   /* Contact Picker API: Android Chrome only. Elsewhere the button is not drawn. */
   function pickSupported() {
     return !!(navigator.contacts && typeof navigator.contacts.select === 'function');
@@ -3194,7 +3246,9 @@ window.BIMFONTS = [
           '<svg class="bim-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>' +
           '<input id="bim-search" type="search" value="' + esc(S.query) + '" placeholder="' + esc(t('search.placeholder')) + '" autocomplete="off" spellcheck="false" aria-label="' + esc(t('search.placeholder')) + '">' +
           '<button type="button" class="bim-search-clear" id="bim-search-clear" title="' + esc(t('search.clear')) + '" aria-label="' + esc(t('search.clear')) + '"' + (S.query ? '' : ' hidden') + '>&times;</button>' +
+          (A.speech.supported() ? '<button type="button" class="bim-search-mic" id="bim-search-mic" title="' + esc(t('mic.start')) + '" aria-label="' + esc(t('mic.start')) + '">&#127908;</button>' : '') +
         '</div>' +
+        '<p class="bim-mic-note" id="bim-mic-note" role="status" hidden></p>' +
         '<div class="bim-filters">' +
           '<label class="bim-select"><span>' + esc(t('filter.region')) + '</span><select id="bim-region"><option value="ALL">' + esc(t('filter.allRegions')) + '</option>' + regionOptions + '</select></label>' +
           '<label class="bim-select"><span>' + esc(t('filter.area')) + '</span><select id="bim-area"><option value="ALL">' + esc(t('filter.allAreas')) + '</option>' + areaOptions + '</select></label>' +
@@ -3698,6 +3752,38 @@ window.BIMFONTS = [
       if (id === 'bim-dr') { S.dr = event.target.value; S.shown = PAGE_SIZE; renderList(); }
       if (id === 'bim-sm') { S.sm = event.target.value; S.shown = PAGE_SIZE; renderList(); }
       if (id === 'bim-gm') { S.gm = event.target.value; S.shown = PAGE_SIZE; renderList(); }
+
+      if (id === 'bim-search-mic') {
+        var mic = event.target;
+        if (mic.classList.contains('is-live')) { A.speech.stop(); return; }
+        var note = document.getElementById('bim-mic-note');
+        var showNote = function (text) {
+          if (!note) return;
+          note.textContent = text;
+          note.hidden = !text;
+        };
+        var started = A.speech.start({
+          result: function (text) {
+            mic.classList.remove('is-live');
+            mic.title = t('mic.start');
+            if (!text) { showNote(t('mic.failed')); return; }
+            S.query = text;
+            S.shown = PAGE_SIZE;
+            var field = document.getElementById('bim-search');
+            if (field) field.value = text;
+            showNote(t('mic.heard', { q: text }));
+            renderList();
+          },
+          error: function (code) {
+            mic.classList.remove('is-live');
+            mic.title = t('mic.start');
+            showNote(code === 'not-allowed' || code === 'service-not-allowed' ? t('mic.denied') : t('mic.failed'));
+          },
+          end: function () { mic.classList.remove('is-live'); mic.title = t('mic.start'); }
+        });
+        if (started) { mic.classList.add('is-live'); mic.title = t('mic.stop'); showNote(t('mic.listening')); }
+        else showNote(t('mic.failed'));
+      }
       if (id === 'bim-sort') { S.sort = event.target.value; S.shown = PAGE_SIZE; paintGrid(filtered(), S.shown); }
     });
 
