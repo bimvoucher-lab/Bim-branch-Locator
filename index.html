@@ -2469,6 +2469,23 @@ window.BIMFONTS = [
   A.placeEn = placeEn;
   A.regionLabel = function (value) { var n = normPlace(value); return uiLang() === 'ar' ? n : (REGION_EN[n] || n); };
 
+  /* A region carries the code of the hub that serves it: "9301 10th of Ramadan".
+     The code comes from the hub list, never from a hardcoded pair. */
+  function hubCodeFor(region) {
+    var key = normPlace(region);
+    var hubs = (S && S.hubs) || [];
+    for (var i = 0; i < hubs.length; i++) {
+      if (normPlace(hubs[i].region) === key && hubs[i].code) return String(hubs[i].code);
+    }
+    return '';
+  }
+  A.hubCodeFor = hubCodeFor;
+  A.regionFull = function (value) {
+    var label = A.regionLabel(value);
+    var code = hubCodeFor(value);
+    return code ? (code + ' ' + label) : label;
+  };
+
   /* Branches switched off in Store control: kept, but out of every list and count. */
   function offList() {
     if (!S.off) {
@@ -2632,7 +2649,7 @@ window.BIMFONTS = [
     Core.FIELDS.forEach(function (key, i) { row[key] = values[i] || ''; });
     row.svcUser = values[Core.FIELDS.length] || '';
     row.svcPass = values[Core.FIELDS.length + 1] || '';
-    row._sBase = Core.norm([row.code, row.name, row.nameAr, row.area, A.placeEn(row.area), row.region, A.placeEn(row.region), row.addressAr, row.addressEn].join(' '));
+    row._sBase = Core.norm([row.code, row.name, row.nameAr, row.area, A.placeEn(row.area), row.region, A.placeEn(row.region), A.hubCodeFor(row.region), row.addressAr, row.addressEn].join(' '));
     row._sPhones = Core.norm([row.dr, row.drNo, row.sm, row.smNo, row.gm, row.gmNo].join(' '));
     row._sInternet = Core.norm([row.phone].join(' '));
     row._sMap = Core.norm([row.lat, row.lng, row.map].join(' '));
@@ -3096,7 +3113,7 @@ window.BIMFONTS = [
     return '<article class="bim-card" style="--d:' + delay + 'ms" data-i="' + row._i + '">' +
       '<div class="bim-card-top">' +
         '<span class="bim-code" dir="ltr">' + esc(row.code) + '</span>' +
-        (row.region ? '<span class="bim-chip">' + esc(A.regionLabel(row.region)) + '</span>' : '') +
+        (row.region ? '<span class="bim-chip">' + esc(A.regionFull(row.region)) + '</span>' : '') +
       '</div>' +
       '<h3 class="bim-card-name"><bdi>' + esc(row.name || row.nameAr) + '</bdi></h3>' +
       (row.nameAr && row.nameAr !== row.name ? '<p class="bim-card-ar">' + esc(row.nameAr) + '</p>' : '') +
@@ -3155,7 +3172,7 @@ window.BIMFONTS = [
     var list = filtered();
     var shown = Math.min(S.shown, list.length);
     var regionOptions = regions().map(function (r) {
-      return '<option value="' + esc(r) + '"' + (S.region === r ? ' selected' : '') + '>' + esc(A.regionLabel(r)) + '</option>';
+      return '<option value="' + esc(r) + '"' + (S.region === r ? ' selected' : '') + '>' + esc(A.regionFull(r)) + '</option>';
     }).join('');
     var areaOptions = areas(S.region).map(function (a) {
       return '<option value="' + esc(a) + '"' + (S.area === a ? ' selected' : '') + '>' + esc(areaLabel(a)) + '</option>';
@@ -3242,7 +3259,7 @@ window.BIMFONTS = [
         '<h1 class="bim-h2"><bdi>' + esc(row.name || row.nameAr) + '</bdi></h1>' +
         (row.nameAr ? '<p class="bim-detail-ar">' + esc(row.nameAr) + '</p>' : '') +
         '<div class="bim-detail-tags">' +
-          (row.region ? '<span class="bim-chip">' + esc(A.regionLabel(row.region)) + '</span>' : '') +
+          (row.region ? '<span class="bim-chip">' + esc(A.regionFull(row.region)) + '</span>' : '') +
           (row.area ? '<span class="bim-chip bim-chip-quiet">' + esc(areaLabel(row.area)) + '</span>' : '') +
           (row.opening ? '<span class="bim-chip bim-chip-quiet">' + fmtDate(row.opening) + '</span>' : '') +
         '</div>' +
@@ -3259,7 +3276,7 @@ window.BIMFONTS = [
           field(t('detail.code'), '<span dir="ltr">' + esc(row.code) + '</span>') +
           field(t('detail.nameEn'), '<bdi>' + esc(row.name) + '</bdi>') +
           field(t('detail.nameAr'), '<bdi>' + esc(row.nameAr) + '</bdi>') +
-          field(t('detail.region'), esc(A.regionLabel(row.region))) +
+          field(t('detail.region'), esc(A.regionFull(row.region))) +
           field(t('detail.area'), esc(areaLabel(row.area))) +
           field(t('detail.opening'), fmtDate(row.opening)) +
           field(t('detail.addrAr'), '<bdi>' + esc(row.addressAr) + '</bdi>') +
