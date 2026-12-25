@@ -1233,6 +1233,8 @@ window.BIMFONTS = [
       'pk.later': 'لاحقاً',
       'pk.on': 'تم التفعيل. من المرة الجاية تقدر تدخل بالبصمة أو الوجه من الجهاز ده.',
       'pk.fail': 'التفعيل لم يكتمل.',
+      'pk.cancel': 'الدخول بالبصمة أو الوجه اتلغى. تقدر تدخل بالباسورد عادي.',
+      'pk.unknown': 'البصمة اتفتحت بس مش مربوطة بحساب على الجهاز ده. ادخل بالباسورد مرة وفعّلها تاني.',
       'pk.noSecure': 'الدخول بالبصمة أو الوجه غير متاح هنا لأن الصفحة مش مفتوحة على https.',
       'pk.noBrowser': 'الدخول بالبصمة أو الوجه غير متاح على المتصفح ده.',
       'pk.photo': 'الصورة الشخصية',
@@ -1552,6 +1554,8 @@ window.BIMFONTS = [
       'pk.later': 'Later',
       'pk.on': 'Enabled. Next time you can sign in with fingerprint or face on this device.',
       'pk.fail': 'Enrolment did not complete.',
+      'pk.cancel': 'Fingerprint or face sign-in was cancelled. You can sign in with the password as usual.',
+      'pk.unknown': 'The passkey opened but is not linked to an account on this device. Sign in with the password once and enable it again.',
       'pk.noSecure': 'Fingerprint and face sign-in are unavailable here because the page is not on https.',
       'pk.noBrowser': 'Fingerprint and face sign-in are not available in this browser.',
       'pk.photo': 'Profile photo',
@@ -1871,6 +1875,8 @@ window.BIMFONTS = [
       'pk.later': 'Sonra',
       'pk.on': 'Açıldı. Bundan sonra bu cihazda parmak izi veya yüz ile girebilirsiniz.',
       'pk.fail': 'Kayıt tamamlanmadı.',
+      'pk.cancel': 'Parmak izi veya yüz ile giriş iptal edildi. Şifre ile giriş yapabilirsiniz.',
+      'pk.unknown': 'Anahtar açıldı ama bu cihazda bir hesaba bağlı değil. Şifre ile bir kez giriş yapıp yeniden açın.',
       'pk.noSecure': 'Sayfa https üzerinde olmadığı için parmak izi veya yüz ile giriş kullanılamıyor.',
       'pk.noBrowser': 'Bu tarayıcıda parmak izi veya yüz ile giriş yok.',
       'pk.photo': 'Profil fotoğrafı',
@@ -2619,7 +2625,11 @@ window.BIMFONTS = [
       } }).then(function (cred) {
         var id = b64url(new Uint8Array(cred.rawId));
         return map[id] || null;
-      }).catch(function () { return null; });
+      }).catch(function (err) {
+        var problem = new Error('passkey');
+        problem.code = err && err.name ? err.name : 'error';
+        throw problem;
+      });
     }
   };
 
@@ -3416,6 +3426,7 @@ window.BIMFONTS = [
     if (view === 'list') renderList();
     if (view === 'detail') renderDetail();
     if (view === 'settings' && A.views.settings) A.views.settings();
+    if (view === 'login') { try { syncPasskeyUI(); } catch (e) { /* older browsers */ } }
     var top = document.querySelector('.bim-topbar');
     if (top && A.cfg.canScroll !== false) {
       try { top.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { /* older engines */ }
@@ -3666,6 +3677,7 @@ window.BIMFONTS = [
       A.pk.enrol(user).then(function (ok) {
         bar.remove();
         if (!ok) return;
+        try { syncPasskeyUI(); } catch (e) { /* older browsers */ }
         var note = document.getElementById('bim-pk-note');
         if (note) { note.textContent = t('pk.on'); note.hidden = false; }
       });
@@ -3858,7 +3870,7 @@ window.BIMFONTS = [
       if (id === 'bim-login-go') signIn();
       if (id === 'bim-pk-go') {
         A.pk.login().then(function (username) {
-          if (!username) return showLoginError(t('pk.fail'));
+          if (!username) return showLoginError(t('pk.unknown'));
           var target = null;
           for (var i = 0; i < S.users.length; i++) if (String(S.users[i].u).toLowerCase() === String(username).toLowerCase()) target = S.users[i];
           if (!target || !target.on) return showLoginError(t('login.err.user'));
@@ -3866,6 +3878,8 @@ window.BIMFONTS = [
           try { A.store.set('bim.session', JSON.stringify({ u: target.u })); } catch (e) { /* memory only */ }
           setView('list');
           if (serverMode() || apiMode()) loadSheet(S.sheetUrl, { quiet: true });
+        }).catch(function (err) {
+          showLoginError(err && err.code === 'NotAllowedError' ? t('pk.cancel') : t('pk.fail'));
         });
       }
       if (id === 'bim-setup-go') setAdminPassword();
