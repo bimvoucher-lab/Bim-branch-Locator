@@ -1146,6 +1146,8 @@ window.BIMFONTS = [
       'settings.wa.missing': 'رقم واتساب المدير غير مضبوط، ورابط الطلب لن يعمل.',
       'settings.users.sheet': 'المستخدمون من تبويب Users في الشيت، والبيانات المضافة هنا تُحفظ على هذا الجهاز.',
       'settings.users.missing': 'تبويب Users غير موجود في الشيت أو غير مقروء، فالمستخدمون الآن حساب المدير المدمج فقط. أنشئ التبويب بالصف الأول التالي ثم أعد تحميل الصفحة.',
+      'settings.msg.addedSheet': 'تم إضافة {user} واتحفظ في تبويب المستخدمين بالشيت — يقدر يدخل من أي جهاز.',
+      'login.localUsers': 'المستخدمون محمّلين من هذا الجهاز بس — الشيت مش متاح دلوقتي.',
       'settings.users.expected': 'الصف الأول المطلوب: username | passwordHash | displayName | phone | permissions | active | updatedAt',
       'settings.users.local': 'تعذر قراءة تبويب Users من الشيت، فالمستخدمون من هذا الجهاز فقط.',
       'settings.users.sent': 'تم حفظ كلمة المرور وإرسالها إلى الشيت',
@@ -1480,6 +1482,8 @@ window.BIMFONTS = [
       'settings.wa.missing': 'The admin WhatsApp number is not set, so the reset link will not work.',
       'settings.users.sheet': 'Users come from the Users tab of the sheet; accounts you change here are saved on this device.',
       'settings.users.missing': 'The Users tab is missing or could not be read, so only the built-in Admin account is listed. Create the tab with the header row below, then reload the page.',
+      'settings.msg.addedSheet': '{user} was added and saved in the sheet Users tab, so they can sign in from any device.',
+      'login.localUsers': 'Users are loaded from this device only - the sheet is not reachable right now.',
       'settings.users.expected': 'Required header row: username | passwordHash | displayName | phone | permissions | active | updatedAt',
       'settings.users.local': 'The Users tab could not be read, so users come from this device only.',
       'settings.users.sent': 'Password saved and sent to the sheet',
@@ -1814,6 +1818,8 @@ window.BIMFONTS = [
       'settings.wa.missing': 'Yönetici WhatsApp numarası tanımlı değil, sıfırlama bağlantısı çalışmaz.',
       'settings.users.sheet': 'Kullanıcılar sayfanın Users sekmesinden gelir; burada yaptığınız değişiklikler bu cihazda saklanır.',
       'settings.users.missing': 'Users sekmesi yok veya okunamadı, bu yüzden yalnızca yerleşik Admin hesabı listeleniyor. Sekmeyi aşağıdaki başlık satırıyla oluşturun ve sayfayı yenileyin.',
+      'settings.msg.addedSheet': '{user} eklendi ve sayfadaki Users sekmesine kaydedildi; her cihazdan giriş yapabilir.',
+      'login.localUsers': 'Kullanıcılar yalnızca bu cihazdan yüklendi - sayfaya şu an ulaşılamıyor.',
       'settings.users.expected': 'Gerekli başlık satırı: username | passwordHash | displayName | phone | permissions | active | updatedAt',
       'settings.users.local': 'Users sekmesi okunamadı, kullanıcılar yalnızca bu cihazdan geliyor.',
       'settings.users.sent': 'Şifre kaydedildi ve sayfaya gönderildi',
@@ -2475,6 +2481,9 @@ window.BIMFONTS = [
 
   /* His branch sheet. Settings can change it, and a saved value wins over this default. */
   var DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1GUm-cEmMJVsEbc9hMw5IIl16cuPVpRo4GDYJWOxz_4Y/gviz/tq?tqx=out:csv';
+  /* Accounts are written to the Users tab through this deployment, so an admin added on
+     one device can sign in on any other. */
+  var DEFAULT_WRITE_URL = 'https://script.google.com/macros/s/AKfycbztDAxAISKieAoTWUDVgQIbjftbHnaaol1iOC4pk8kTPzGq1auzYzFGrw5_Dq9-9tA/exec';
 
   /* His WhatsApp in international form, used by the reset request link until he changes it in Settings. */
   var DEFAULT_ADMIN_WA = '201001233099';
@@ -3272,6 +3281,7 @@ window.BIMFONTS = [
           '<button type="button" class="bim-btn bim-btn-ghost bim-btn-block" id="bim-pk-go" hidden>' + esc(t('pk.login')) + '</button>' +
           '<p class="bim-hint" id="bim-pk-note" hidden></p>' +
           '<p class="bim-note">' + esc(t('login.note')) + '</p>' +
+          '<p class="bim-hint bim-hint-strong" id="bim-login-source" hidden></p>' +
           '<button type="button" class="bim-forgot" data-act="forgot">' + esc(t('login.forgot')) + '</button>' +
           '<p class="bim-login-copy">Copyright 2027 - BIM IT Management<br>By Taha Mohamed</p>' +
         '</div>' +
@@ -3701,6 +3711,15 @@ window.BIMFONTS = [
   }
 
   /* --------------------------------------------------------------- actions */
+  /* Say plainly when the account list came from this device instead of the sheet. */
+  function updateLoginSource() {
+    var node = el('bim-login-source');
+    if (!node) return;
+    var local = S.usersSource !== 'sheet' && !S.loading;
+    node.hidden = !local;
+    node.textContent = local ? t('login.localUsers') : '';
+  }
+
   function setView(view) {
     /* Ordinary users get the branch list only; the guard does not rely on the settings button being hidden. */
     if (view === 'settings' && !(S.user && S.user.role === 'admin')) view = S.user ? 'list' : 'login';
@@ -3723,6 +3742,7 @@ window.BIMFONTS = [
     Array.prototype.forEach.call(document.querySelectorAll('.bim-nav-btn'), function (btn) {
       btn.classList.toggle('is-on', btn.getAttribute('data-nav') === view || (view === 'detail' && btn.getAttribute('data-nav') === 'list'));
     });
+    if (view === 'login') updateLoginSource();
     if (view === 'list') renderList();
     if (view === 'detail') renderDetail();
     if (view === 'settings' && A.views.settings) A.views.settings();
@@ -4260,7 +4280,7 @@ window.BIMFONTS = [
 
     setRows((A.cfg.data || []).slice(), { kind: 'builtin', count: (A.cfg.data || []).length, at: '' });
 
-    S.writeUrl = (function () { try { return store.get('bim.writeUrl') || ''; } catch (e) { return ''; } })();
+    S.writeUrl = (function () { try { return store.get('bim.writeUrl') || DEFAULT_WRITE_URL; } catch (e) { return DEFAULT_WRITE_URL; } })();
     S.writeSecret = (function () { try { return store.get('bim.writeSecret') || ''; } catch (e) { return ''; } })();
     S.adminWa = (function () { try { return store.get('bim.adminWa') || DEFAULT_ADMIN_WA; } catch (e) { return DEFAULT_ADMIN_WA; } })();
     [['bim.added', 'added'], ['bim.queue', 'queue']].forEach(function (pair) {
@@ -5180,8 +5200,10 @@ window.BIMFONTS = [
         S.users.push(fresh);
         draft = { user: '', name: '', pass: '', role: 'user' };
         saveUsers();
-        A.addUserRow(fresh);
-        return say(t('settings.msg.added', { user: username }), 'ok');
+        A.addUserRow(fresh).then(function (result) {
+          if (result === 'sent' && A.loadUsers) A.loadUsers().then(function () { if (S.view === 'settings') render(); });
+        });
+        return say(t(S.writeUrl ? 'settings.msg.addedSheet' : 'settings.msg.added', { user: username }), 'ok');
       }
 
       if (attr('data-store-pick') !== null) {
