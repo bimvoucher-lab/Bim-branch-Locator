@@ -2428,6 +2428,7 @@ window.BIMFONTS = [
       user.perm = permRaw.split(/[,\s]+/).filter(function (key) { return key && !/^admin$/i.test(key); }).join(',');
       user.on = !/^(no|false|0|off)$/i.test(user.on || '');
       user.n = user.n || user.u;
+      user.fromSheet = true;
       users.push(user);
     });
     return users;
@@ -5250,6 +5251,13 @@ window.BIMFONTS = [
         editing = null;
         if (newRole !== 'admin' && A.savePermissions) A.savePermissions(target.u, target.perm);
         if (!newPass) return say(t('settings.msg.updated', { user: target.u }), 'ok');
+        if (!target.fromSheet && A.addUserRow) {
+          return A.addUserRow(target).then(function (result) {
+            if (result === 'sent') target.fromSheet = true;
+            if (A.loadUsers) A.loadUsers().then(function () { if (S.view === 'settings') render(); });
+            say(result === 'sent' ? t('settings.msg.addedSheet', { user: target.u }) : t('settings.users.savedLocalOnly'), result === 'sent' ? 'ok' : 'bad');
+          });
+        }
         return A.changeUserPassword(target.u, newPass).then(function (result) {
           say(result === 'sent' ? t('settings.users.sent') : t('settings.users.savedLocalOnly'), result === 'sent' ? 'ok' : 'bad');
         });
